@@ -5,6 +5,7 @@ import { packedName, readPack, writePack, type Pack } from '../pack/packFile';
 import { SCHEMA_VERSION, type Song, type SyncPoint } from '../pack/schema';
 import { requestPersistence } from '../storage/persistence';
 import { openSongStore, type SongStore, type SongSummary } from '../storage/songStore';
+import { markingWarning, playedBars, syncPointFor, type PlayedBar } from './sync';
 
 const SPEEDS = [0.5, 0.6, 0.8, 1];
 const STANDARD_TUNING = { name: 'Standard', strings: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'] };
@@ -56,6 +57,7 @@ export default function IpadTest() {
   const [songs, setSongs] = useState<SongSummary[]>([]);
   const [opened, setOpened] = useState<Pack | null>(null);
   const [persistence, setPersistence] = useState('checking');
+  const [offlineReady, setOfflineReady] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -71,6 +73,10 @@ export default function IpadTest() {
       },
       (e) => setError(describe(e)),
     );
+    // Ready means the app has finished copying itself to this device.
+    void navigator.serviceWorker?.ready.then(() => {
+      if (!cancelled) setOfflineReady(true);
+    });
     requestPersistence().then(setPersistence, (e) => setPersistence(describe(e)));
     return () => {
       cancelled = true;
@@ -89,6 +95,8 @@ export default function IpadTest() {
           result = await store.save(pack, { replace: true });
         }
         if (result === 'storage-full') return 'Storage is full. Nothing was changed.';
+        // Otherwise Practice would go on using the old marks.
+        setOpened((open) => (open?.song.id === pack.song.id ? pack : open));
         setSongs(await store.list());
         return `Saved "${pack.song.title}".`;
       } catch (e) {
@@ -107,6 +115,7 @@ export default function IpadTest() {
       <SavedSongs
         songs={songs}
         persistence={persistence}
+        offlineReady={offlineReady}
         onAdd={(pack) => save(pack, false)}
         onOpen={async (id) => {
           try {
@@ -139,6 +148,7 @@ function MakePack({ onSave }: { onSave(pack: Pack): Promise<string> }) {
   const [id, setId] = useState(() => crypto.randomUUID());
   const [tab, setTab] = useState<PickedFile | null>(null);
   const [score, setScore] = useState<alphaTab.model.Score | null>(null);
+  const [played, setPlayed] = useState<PlayedBar[]>([]);
   const [trackIndex, setTrackIndex] = useState(0);
   const [recording, setRecording] = useState<PickedFile | null>(null);
   const [bar, setBar] = useState(1);
@@ -159,9 +169,11 @@ function MakePack({ onSave }: { onSave(pack: Pack): Promise<string> }) {
       const file = await readPicked(input);
       if (!file) return;
       const loaded = alphaTab.importer.ScoreLoader.loadScoreFromBytes(file.bytes);
+      const bars = playedBars(loaded);
       startOver();
       setTab(file);
       setScore(loaded);
+      setPlayed(bars);
       setTrackIndex(0);
     } catch (e) {
       setMessage(`Could not read that tab: ${describe(e)}`);
@@ -180,19 +192,12 @@ function MakePack({ onSave }: { onSave(pack: Pack): Promise<string> }) {
   }
 
   function markBar() {
-    if (!score || !audio.current) return;
-    if (!(bar >= 1 && bar <= score.masterBars.length)) {
-      setMessage(`This tab has bars 1 to ${score.masterBars.length}.`);
+    if (!audio.current) return;
+    const point = syncPointFor(played, bar, audio.current.currentTime);
+    if (!point) {
+      setMessage(`Played through, this song has bars 1 to ${played.length}.`);
       return;
     }
-    const barIndex = bar - 1;
-    const point: SyncPoint = {
-      barIndex,
-      barPosition: 0,
-      // Marking the same bar again means a repeat of it.
-      barOccurence: syncPoints.filter((p) => p.barIndex === barIndex).length,
-      millisecondOffset: Math.round(audio.current.currentTime * 1000),
-    };
     setSyncPoints([...syncPoints, point]);
     setBar(bar + 4);
     setMessage('');
@@ -254,7 +259,10 @@ function MakePack({ onSave }: { onSave(pack: Pack): Promise<string> }) {
 
   async function saveToDevice() {
     const built = build();
-    if (built) setMessage(await onSave(built.pack));
+    if (!built) return;
+    const warning = recording && markingWarning(syncPoints);
+    const result = await onSave(built.pack);
+    setMessage(warning ? `${result} ${warning}` : result);
   }
 
   function download() {
@@ -293,7 +301,7 @@ function MakePack({ onSave }: { onSave(pack: Pack): Promise<string> }) {
       {url && <audio ref={audio} controls src={url} />}
       <p>
         <label>
-          Bar{' '}
+          Bar, counted as you hear it{' '}
           <input type="number" min={1} value={bar} onChange={(e) => setBar(Math.trunc(e.target.valueAsNumber) || 1)} />
         </label>
         <button onClick={markBar} disabled={!score || !recording}>
@@ -303,10 +311,13 @@ function MakePack({ onSave }: { onSave(pack: Pack): Promise<string> }) {
           Undo mark
         </button>
       </p>
+      {score && played.length > score.masterBars.length && (
+        <p>This tab has repeats. Keep counting up through them: the page works out which written bar it is.</p>
+      )}
       {syncPoints.length > 0 && (
         <p>
           Marked:{' '}
-          {syncPoints.map((p) => `bar ${p.barIndex + 1} at ${(p.millisecondOffset / 1000).toFixed(1)}s`).join(', ')}
+          {syncPoints.map((p) => `written bar ${p.barIndex + 1}${p.barOccurence ? ` (time ${p.barOccurence + 1})` : ''} at ${(p.millisecondOffset / 1000).toFixed(1)}s`).join(', ')}
         </p>
       )}
       <button onClick={() => void saveToDevice()} disabled={!tab}>
@@ -334,6 +345,7 @@ function tuningOf(track: alphaTab.model.Track | undefined): Song['tuning'] {
 function SavedSongs(props: {
   songs: SongSummary[];
   persistence: string;
+  offlineReady: boolean;
   onAdd(pack: Pack): Promise<string>;
   onOpen(id: string): Promise<void>;
 }) {
@@ -356,6 +368,9 @@ function SavedSongs(props: {
       <h2>B. Saved songs</h2>
       <p>
         Will the browser keep them? <strong>{props.persistence}</strong>
+      </p>
+      <p>
+        Ready for offline? <strong>{props.offlineReady ? 'yes' : 'not yet'}</strong>
       </p>
       <label>
         Add song <input type="file" accept=".zip,application/zip" onChange={(e) => void add(e.currentTarget)} />
@@ -388,6 +403,7 @@ function Practice({ pack }: { pack: Pack }) {
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(4);
   const [error, setError] = useState('');
+  const [loopError, setLoopError] = useState('');
 
   useEffect(() => {
     if (!pack.tab || !host.current || !scroller.current) return;
@@ -420,6 +436,7 @@ function Practice({ pack }: { pack: Pack }) {
     return () => {
       setApi(null);
       setReady(false);
+      setError('');
       created.destroy();
     };
   }, [pack]);
@@ -448,7 +465,7 @@ function Practice({ pack }: { pack: Pack }) {
     const last = bars.findIndex((b, i) => i >= first && b.masterBar.index === to - 1);
     const valid = loop && first >= 0 && last >= 0;
     api.playbackRange = valid ? { startTick: bars[first]!.start, endTick: bars[last]!.end } : null;
-    setError(loop && !valid ? `Can't loop bars ${from} to ${to}.` : '');
+    setLoopError(loop && !valid ? `Can't loop bars ${from} to ${to}.` : '');
   }, [api, ready, loop, from, to]);
 
   if (!pack.tab) return null;
@@ -456,6 +473,8 @@ function Practice({ pack }: { pack: Pack }) {
     <section>
       <h2>C. Practice: {pack.song.title}</h2>
       {error && <p role="alert">{error}</p>}
+      {loopError && <p role="alert">{loopError}</p>}
+      {pack.recording && <p>Bars marked: {pack.song.syncPoints.length}</p>}
       <div>
         <button onClick={() => api?.playPause()} disabled={!ready}>
           {playing ? 'Pause' : 'Play'}
