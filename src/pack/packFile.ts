@@ -54,10 +54,8 @@ function unpack(bytes: Uint8Array): PackResult {
   let totalBytes = 0;
   unzipSync(bytes, {
     filter: ({ name, originalSize }) => {
-      if (!name.startsWith('__MACOSX/')) {
-        names.push(name);
-        totalBytes += originalSize;
-      }
+      totalBytes += originalSize;
+      if (!name.startsWith('__MACOSX/')) names.push(name);
       return false;
     },
   });

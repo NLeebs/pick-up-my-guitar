@@ -71,6 +71,17 @@ test('contents over 100 MB are refused before unpacking', () => {
   expect(readPack(bytes)).toEqual({ ok: false, message: MESSAGES.tooLarge });
 });
 
+test('the size limit also covers files a pack hides under __MACOSX', () => {
+  const song = testSong({ files: { tab: '__MACOSX/tab.gp5', trackIndex: 0, recording: null } });
+  const bytes = zipSync(
+    { 'song.json': songJson(song), '__MACOSX/tab.gp5': new Uint8Array(101 * 1024 * 1024) },
+    { level: 1 },
+  );
+  // Compared by message, so a failure doesn't print 101 MB.
+  const result = readPack(bytes);
+  expect(result.ok ? 'opened' : result.message).toBe(MESSAGES.tooLarge);
+});
+
 test('writing refuses a pack whose files do not match its song', () => {
   expect(() => writePack({ ...fullPack(), tab: null })).toThrow('do not match');
   expect(() => writePack({ ...fullPack(), song: testSong() })).toThrow('do not match');
