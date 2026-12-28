@@ -215,7 +215,7 @@ must be confirmed before publishing; if it can't be, the blues ships alone.
 
 - React and TypeScript, built with Vite and installable for offline use.
 - alphaTab (MPL-2.0) for tabs. Its small logo must stay visible.
-- IndexedDB for storage. GitHub Pages for hosting. GitHub Actions for tests and deployment. All free.
+- IndexedDB for storage. Vercel (free Hobby plan) for hosting and deployment. GitHub Actions for tests. All free.
 - Chord diagrams and the ChordPro view are our own components.
 - Practice rules (queue, speed, review dates) and pack reading are plain modules, separate from the screens.
 
