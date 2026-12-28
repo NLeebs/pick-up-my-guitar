@@ -27,6 +27,13 @@ Then open <http://localhost:5173/pick-up-my-guitar/>.
 | `npm run build` | Builds the site into `dist` |
 | `npm run check-content` | Checks that no songs are in git |
 
+## Offline and publishing
+
+The built site works offline once it has been opened, and can be added to an iPad's home screen. To try that on a
+computer, run `npm run build` and `npm run preview`; `npm run dev` has no offline support.
+
+Every push to `main` runs the checks and publishes to <https://nleebs.github.io/pick-up-my-guitar/>.
+
 ## Songs never go in this repo
 
 This repo is public. Tabs, lyrics, recordings and song packs are never committed, even as test data. Tests build small

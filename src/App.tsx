@@ -16,5 +16,11 @@ export function App() {
       </Suspense>
     );
   }
-  return <h1>Pick Up My Guitar</h1>;
+  return (
+    <main>
+      <h1>Pick Up My Guitar</h1>
+      {/* The home screen icon always opens this page, so the test page needs a link while it exists. */}
+      <a href="#/ipad-test">iPad test</a>
+    </main>
+  );
 }
