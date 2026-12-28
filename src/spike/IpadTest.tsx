@@ -398,6 +398,8 @@ function Practice({ pack }: { pack: Pack }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [metronome, setMetronome] = useState(false);
+  // alphaTab's full volume, 1, is a click about 29 dB quieter than the tab's own notes. Above 20 it distorts.
+  const [clickVolume, setClickVolume] = useState(15);
   const [source, setSource] = useState<'recording' | 'tab'>(pack.recording ? 'recording' : 'tab');
   const [loop, setLoop] = useState(false);
   const [from, setFrom] = useState(1);
@@ -446,8 +448,8 @@ function Practice({ pack }: { pack: Pack }) {
   }, [api, ready, speed]);
 
   useEffect(() => {
-    if (api && ready) api.metronomeVolume = metronome ? 1 : 0;
-  }, [api, ready, metronome]);
+    if (api && ready) api.metronomeVolume = metronome ? clickVolume : 0;
+  }, [api, ready, metronome, clickVolume]);
 
   useEffect(() => {
     if (!api?.score || !ready) return;
@@ -497,6 +499,16 @@ function Practice({ pack }: { pack: Pack }) {
         <button aria-pressed={metronome} onClick={() => setMetronome(!metronome)}>
           Metronome
         </button>
+        <label>
+          Click volume: {clickVolume}{' '}
+          <input
+            type="range"
+            min={1}
+            max={20}
+            value={clickVolume}
+            onChange={(e) => setClickVolume(e.target.valueAsNumber)}
+          />
+        </label>
         <button aria-pressed={source === 'recording'} disabled={!pack.recording} onClick={() => setSource('recording')}>
           Recording
         </button>
