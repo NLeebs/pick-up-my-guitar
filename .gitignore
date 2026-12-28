@@ -33,3 +33,6 @@ public/soundfont
 *.zip
 song.json
 !public/demo/**
+
+.vercel
+.env*
