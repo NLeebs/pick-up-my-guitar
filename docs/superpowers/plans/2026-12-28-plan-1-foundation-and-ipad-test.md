@@ -10,6 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-28-song-packs-and-practice-design.md`
 
+> **Changed 2026-12-28 by the owner: Vercel hosts the site, not GitHub Pages.** The site lives at `/`, so the base path
+> `/pick-up-my-guitar/` below no longer applies. `vercel.json` replaces `deploy.yml` and runs the same checks. Task 6
+> steps 3, 5 and 6 become: connect the repo to the owner's personal Vercel account, then verify the preview link. The
+> iPad test can run on that link before merging to `main`.
+
 ## Where this fits
 
 The spec is built in four plans. Each later plan is written after the one before it is done, because the iPad test can change them.

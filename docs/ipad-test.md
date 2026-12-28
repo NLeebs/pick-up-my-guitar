@@ -1,7 +1,7 @@
 # iPad test
 
 Proves, or disproves, on the real iPad that recordings can be slowed, looped and kept offline. The test page is
-<https://nleebs.github.io/pick-up-my-guitar/#/ipad-test>.
+**iPad test** on the site's front page.
 
 - **iPad model:**
 - **iPadOS version:**

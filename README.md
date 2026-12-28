@@ -18,7 +18,7 @@ npm install
 npm run dev
 ```
 
-Then open <http://localhost:5173/pick-up-my-guitar/>.
+Then open <http://localhost:5173/>.
 
 | Command | What it does |
 |---|---|
@@ -32,7 +32,9 @@ Then open <http://localhost:5173/pick-up-my-guitar/>.
 The built site works offline once it has been opened, and can be added to an iPad's home screen. To try that on a
 computer, run `npm run build` and `npm run preview`; `npm run dev` has no offline support.
 
-Every push to `main` runs the checks and publishes to <https://nleebs.github.io/pick-up-my-guitar/>.
+[Vercel](https://vercel.com) hosts the site and builds straight from GitHub. A push to `main` publishes it, and a push to
+any other branch gets its own preview link. The build in `vercel.json` runs every check first, so a failed check stops it
+from publishing.
 
 ## Songs never go in this repo
 

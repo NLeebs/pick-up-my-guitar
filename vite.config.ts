@@ -3,10 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
-const base = '/pick-up-my-guitar/';
-
 export default defineConfig({
-  base,
   plugins: [
     react(),
     alphaTab(),
@@ -16,8 +13,8 @@ export default defineConfig({
         name: 'Pick Up My Guitar',
         short_name: 'Pick Up',
         display: 'standalone',
-        start_url: base,
-        scope: base,
+        start_url: '/',
+        scope: '/',
         background_color: '#1f2937',
         theme_color: '#1f2937',
         icons: [
