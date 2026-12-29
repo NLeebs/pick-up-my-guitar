@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChordShapes } from './ChordShapes';
 import { AddMaterial } from './AddMaterial';
 import { emptyDraft, isBlank, losesMarks, setRecording, setTab, type Draft } from './draft';
 import { openDraftStore, type DraftStore } from './draftStore';
@@ -237,6 +238,7 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
             <SongDetails {...step} />
             {tab && <TabParts {...step} tab={tab} />}
             <SectionList {...step} />
+            <ChordShapes {...step} />
           </Step>
           <Timing {...step} />
           <MarkRecording {...step} barCount={tab?.played.length ?? 0} />

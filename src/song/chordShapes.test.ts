@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Song } from '../pack/schema';
 import { testSong } from '../pack/testSong';
 import { TUNINGS } from '../tab/tuning';
-import { baseFretOf, midiOf, shapeFor } from './chordShapes';
+import { baseFretOf, midiOf, readShape, shapeFor } from './chordShapes';
 
 const inTuning = (name: string) => testSong({ tuning: TUNINGS.find((t) => t.name === name)! });
 const standard = inTuning('Standard');
@@ -93,4 +93,11 @@ test('the first fret drawn is the nut when the shape is near it', () => {
   expect(baseFretOf([null, 2, 4, 4, 4, 2])).toBe(1);
   expect(baseFretOf([null, 6, 8, 8, 8, 6])).toBe(6);
   expect(baseFretOf([0, 0, 0, 0, 0, 0])).toBe(1);
+});
+
+test('reads six typed frets, and nothing less', () => {
+  expect(readShape('D', ['x', 'X', '0', ' 2', '3', '2'])).toEqual({ name: 'D', frets: [null, null, 0, 2, 3, 2], baseFret: 1 });
+  expect(readShape('D', ['x', '10', '12', '12', '11', '10'])?.baseFret).toBe(10);
+  for (const wrong of ['', '25', '-1', '1.5', 'y']) expect(readShape('D', ['x', 'x', '0', '2', '3', wrong])).toBeNull();
+  expect(readShape('D', ['x', 'x', 'x', 'x', 'x', 'x'])).toBeNull();
 });

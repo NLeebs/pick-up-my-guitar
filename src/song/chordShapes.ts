@@ -87,6 +87,15 @@ export function baseFretOf(shape: Frets): number {
   return pressed.length === 0 || Math.max(...pressed) <= 4 ? 1 : Math.min(...pressed);
 }
 
+/** Six typed frets, low string first, where "x" is unplayed. Null until every one makes sense. */
+export function readShape(name: string, typed: string[]): Shape | null {
+  const texts = typed.map((text) => text.trim().toLowerCase());
+  const all = texts.every((text) => text === 'x' || (/^\d{1,2}$/.test(text) && Number(text) <= 24));
+  if (!all || texts.every((text) => text === 'x')) return null;
+  const read = texts.map((text) => (text === 'x' ? null : Number(text)));
+  return { name, frets: read, baseFret: baseFretOf(read) };
+}
+
 /** The pack's own fingering, or a common one. Null when there is none that is right for this tuning. */
 export function shapeFor(name: string, song: Pick<Song, 'tuning' | 'chordShapes'>): Shape | null {
   const own = song.chordShapes.find((shape) => shape.name === name);
