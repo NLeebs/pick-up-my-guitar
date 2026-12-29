@@ -161,3 +161,24 @@ test('another guitar track brings its own tuning, kind and difficulty, but not o
   const own = { ...changeSection(draft, 'whole-song', { kind: 'solo' }), tuning: { name: 'X', strings: ['C2', 'G2', 'C3', 'G3', 'C4', 'E4'] } };
   expect(rereadTab(own, score, { trackIndex: 1 })).toMatchObject({ tuning: { name: 'X' }, sections: [{ kind: 'solo' }] });
 });
+
+test('naming the bars of a tab without markers joins them to pasted chords, in any order', () => {
+  const score = song('3.3.1 | 3.3.1 | \\ro 3.3.1 | \\rc 2 3.3.1');
+  const words = { parts: ['Verse', 'Chorus', 'Chorus'].map((name) => ({ name, kind: 'chords' as const, difficulty: 1, chordPro: `[C]${name}` })) };
+  const tab = { name: 'a.gp', bytes: Uint8Array.of(1), trackIndex: 0 };
+  const chordsFirst = setTab(addMaterial(emptyDraft(), words), tab, read(score));
+  const tabFirst = addMaterial(setTab(emptyDraft(), tab, read(score)), words);
+  const nameFirst = (draft: Draft) => {
+    const first = draft.sections.find((s) => ['Whole song', 'Start'].includes(s.name))!;
+    return renameSection(draft, first.id, 'Verse');
+  };
+  for (const draft of [chordsFirst, tabFirst]) {
+    for (const named of [addStart(nameFirst(draft), score, 2, 'Chorus'), nameFirst(addStart(draft, score, 2, 'Chorus'))]) {
+      expect(named.playOrder.map((o) => [o.chordPro, o.heard])).toEqual([
+        ['[C]Verse', { start: 0, end: 1 }],
+        ['[C]Chorus', { start: 2, end: 3 }],
+        ['[C]Chorus', { start: 4, end: 5 }],
+      ]);
+    }
+  }
+});

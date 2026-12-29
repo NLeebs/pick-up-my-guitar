@@ -36,9 +36,11 @@ function isChordLine(line: string): boolean {
   return words.some((w) => isChord(w.text)) && words.every((w) => isChord(w.text) || FILLER.test(w.text));
 }
 
-/** A line such as "e|--3--0--|". */
+/** A line such as "e|--3--0--|" or "B|-1-3-|". */
 function isTextTab(line: string): boolean {
-  return /^\s*(?:[A-Ga-g][#b]?\d?\s*)?[|:\]]?[-–0-9hpbrstvPMx~^*.=<>()/\\|:\s]+$/.test(line) && /--/.test(line) && /[|\d]/.test(line);
+  const onlyTabMarks = /^\s*(?:[A-Ga-g][#b]?\d?\s*)?[|:\]]?[-–0-9hpbrstvPMx~^*.=<>()/\\|:\s]+$/.test(line);
+  if (!onlyTabMarks || !/[|\d]/.test(line) || isChordLine(line)) return false;
+  return /--/.test(line) || /^\s*[A-Ga-g][#b]?\d?\s*[|:].*(?:-\d|\d-)/.test(line);
 }
 
 /** Pasted text has odd spaces and tab characters, and a chord's place is counted in columns. */

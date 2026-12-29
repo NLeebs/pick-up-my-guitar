@@ -5,6 +5,7 @@ import {
   emptyDraft,
   isBlank,
   learningOrderOf,
+  losesMarks,
   mergeSections,
   moveInLearningOrder,
   moveOccurrence,
@@ -248,4 +249,33 @@ test('a blank part counts as middling until something in it can be judged', () =
   expect(draft.sections[1]).toMatchObject({ difficulty: 3, difficultyEstimated: true });
   expect(learningOrderOf(draft)).toEqual(['verse', 'part-2']);
   expect(add(draft, chords('Verse'), chords('Part 2')).sections[1]).toMatchObject({ id: 'part-2', difficulty: 1 });
+});
+
+test('renaming a tab part to a name the chords use joins the two', () => {
+  const words = [chords('Verse', '[C]a'), chords('Chorus', '[C]b'), chords('Verse', '[C]c')];
+  const whole = [bars('Whole song', 0, 3), bars('Whole song', 0, 3, { heard: { start: 4, end: 7 } })];
+  const joined = ['verse/[C]a/0-3', 'chorus/[C]b/-', 'verse/[C]c/0-3'];
+  const chordsFirst = add(add(emptyDraft(), ...words), ...whole);
+  expect(order(renameSection(frozen(chordsFirst), 'whole-song', 'Verse'))).toEqual(joined);
+  const tabFirst = add(add(emptyDraft(), ...whole), ...words);
+  expect(order(renameSection(frozen(tabFirst), 'whole-song', 'Verse'))).toEqual(joined);
+});
+
+test('a part without chords is not joined to chords from later in the song', () => {
+  const draft = add(add(emptyDraft(), bars('Verse', 0, 1), bars('Chorus', 2, 3)), chords('Chorus'), chords('Verse'));
+  expect(order(draft)).toEqual(['verse/-/0-1', 'chorus/[C]Chorus/2-3', 'verse/[C]Verse/-']);
+  expect(add(draft, bars('Verse', 0, 1), bars('Chorus', 2, 3))).toEqual(draft);
+});
+
+test('knows when another recording would lose marks', () => {
+  const recording = { name: 'a.wav', bytes: Uint8Array.of(1), durationMs: 90_000 };
+  const other = { ...recording, durationMs: 80_000 };
+  const draft: Draft = { ...add(emptyDraft(), chords('A')), recording };
+  expect(losesMarks(draft, other)).toBe(false);
+  const marked = { ...draft, marks: [{ heardBar: 1, ms: 2000 }] };
+  expect(losesMarks(marked, other)).toBe(true);
+  expect(losesMarks(marked, null)).toBe(true);
+  expect(losesMarks(marked, { ...recording, durationMs: 90_050 })).toBe(false);
+  draft.playOrder[0]!.startMs = 0;
+  expect(losesMarks(draft, other)).toBe(true);
 });

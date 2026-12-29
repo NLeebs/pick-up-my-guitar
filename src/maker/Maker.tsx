@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AddMaterial } from './AddMaterial';
-import { emptyDraft, isBlank, setRecording, setTab, type Draft } from './draft';
+import { emptyDraft, isBlank, losesMarks, setRecording, setTab, type Draft } from './draft';
 import { openDraftStore, type DraftStore } from './draftStore';
 import { Step } from './fields';
 import { kindOfFile, loadTab, PROBLEMS, recordingLength } from './files';
@@ -128,7 +128,6 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
     const kind = kindOfFile(file.name);
     if (kind === 'locked') throw new Error(PROBLEMS.locked);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const hasMarks = () => latest.current!.marks.length > 0;
 
     if (kind === 'pack') {
       const result = openPack(bytes, (packed) => loadTab(packed).played);
@@ -143,10 +142,14 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
       change(() => opened);
     } else if (kind === 'recording') {
       const durationMs = await recordingLength(file.name, bytes);
-      change((d) => setRecording(d, { name: file.name, bytes, durationMs }));
+      const recording = { name: file.name, bytes, durationMs };
+      const question = "Replace the recording? The new one isn't the same length, so your marks will be removed.";
+      if (losesMarks(latest.current!, recording) && !window.confirm(question)) return;
+      change((d) => setRecording(d, recording));
     } else {
       const { score, tracks } = loadTab(bytes);
-      if (hasMarks() && !window.confirm('Replace the tab? The bars you marked will be removed.')) return;
+      const question = 'Replace the tab? Its part starts and the bars you marked will be replaced by what is in the new file.';
+      if (latest.current!.tab && !window.confirm(question)) return;
       const trackIndex = tracks[0]!.index;
       change((d) => setTab(d, { name: file.name, bytes, trackIndex }, readTab(score, trackIndex, markersIn(score))));
     }

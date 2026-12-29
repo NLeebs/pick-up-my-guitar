@@ -124,3 +124,9 @@ test.each([
   ['[C]la [Bm]la', 3],
   ['[N.C.]la [C]la', 1],
 ])('%s has difficulty %i', (text, difficulty) => expect(parts(text)).toMatchObject([{ difficulty }]));
+
+test('busy lines of text tab are left out too', () => {
+  const read = readChordText('[Intro]\ne|-0-2-3-2-0-|\nB|-1-3-5-3-1-|\nG|---0---|\n[Verse]\n| C - | G - |\n| la - la |');
+  expect(read.notices).toEqual(['Skipped 3 lines of text tab. Add a tab file instead.']);
+  expect(read.parts[1]!.chordPro).toBe('| [C]la - l[G]a |');
+});

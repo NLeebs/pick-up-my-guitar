@@ -55,7 +55,9 @@ export function SectionList(props: StepProps) {
 function Part({ draft, onChange, section }: StepProps & { section: DraftSection }) {
   const [open, setOpen] = useState(false);
   const change = (update: Partial<Omit<DraftSection, 'id'>>) => onChange((d) => changeSection(d, section.id, update));
+  const [sameAs, setSameAs] = useState('');
   const others = draft.sections.filter((s) => s !== section);
+  const target = others.find((s) => s.id === sameAs);
   const fromTab = draft.playOrder.some((o) => o.sectionId === section.id && o.bars);
 
   function rename(name: string): boolean {
@@ -104,7 +106,7 @@ function Part({ draft, onChange, section }: StepProps & { section: DraftSection 
           {others.length > 0 && (
             <label className="w2">
               Same as another part
-              <select value="" onChange={(e) => onChange((d) => mergeSections(d, section.id, e.target.value))}>
+              <select value={sameAs} onChange={(e) => setSameAs(e.target.value)}>
                 <option value="">Keep it separate</option>
                 {others.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -113,6 +115,12 @@ function Part({ draft, onChange, section }: StepProps & { section: DraftSection 
                 ))}
               </select>
             </label>
+          )}
+          {/* A separate button, because arrow keys change a select on their way to the right choice. */}
+          {target && (
+            <button type="button" className="small w2" onClick={() => onChange((d) => mergeSections(d, section.id, target.id))}>
+              Make {section.name} the same as {target.name}
+            </button>
           )}
           {!fromTab && (
             <button

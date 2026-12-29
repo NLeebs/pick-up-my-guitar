@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { readChordText } from './chordText';
-import { addMaterial, changeSection, ensureSection, setRecording, setTab } from './draft';
+import { addMaterial, changeSection, ensureSection, losesMarks, setRecording, setTab } from './draft';
 import { LessonInputs, NO_LESSON, Step, type StepProps } from './fields';
 import { formatTime, readLesson } from './lesson';
 import { WHOLE_SONG } from './tabMaterial';
@@ -10,7 +10,6 @@ export function AddMaterial(props: StepProps & { problems: string[]; barCount: n
   const picker = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const pick = () => picker.current?.click();
-  const marked = draft.marks.length > 0 || draft.playOrder.some((o) => o.startMs !== null);
 
   return (
     <Step number={1} title="Add what you have" note="Any one of these is enough to start">
@@ -57,7 +56,7 @@ export function AddMaterial(props: StepProps & { problems: string[]; barCount: n
           about={`Tab, ${props.barCount} bars`}
           onReplace={pick}
           onRemove={() => {
-            if (!marked || window.confirm('Remove the tab? The bars you marked will be removed too.')) {
+            if (window.confirm('Remove the tab? Its part starts and the bars you marked will be removed too.')) {
               onChange((d) => setTab(d, null, { parts: [] }));
             }
           }}
@@ -69,7 +68,7 @@ export function AddMaterial(props: StepProps & { problems: string[]; barCount: n
           about={`Recording, ${formatTime(draft.recording.durationMs / 1000)}`}
           onReplace={pick}
           onRemove={() => {
-            if (!marked || window.confirm('Remove the recording? Your marks will be removed too.')) {
+            if (!losesMarks(draft, null) || window.confirm('Remove the recording? Your marks will be removed too.')) {
               onChange((d) => setRecording(d, null));
             }
           }}

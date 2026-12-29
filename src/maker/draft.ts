@@ -143,7 +143,13 @@ export function addMaterial(draft: Draft, material: Material): Draft {
 }
 
 /** Swaps every old bar range, or every old chord, for the new ones, and keeps whatever else each part had. */
-function replaceParts(before: Draft, parts: Material['parts'], replacing: 'bars' | 'chords'): Draft {
+function replaceParts(
+  before: Draft,
+  parts: Material['parts'],
+  replacing: 'bars' | 'chords',
+  /** A section whose bars and chords came from different places. */
+  joining: string | null = null,
+): Draft {
   let draft = before;
   const oldHeard = new Map(before.playOrder.map((o) => [o.key, o.heard]));
   const hadContent = new Set(before.playOrder.filter(hasContent).map((o) => o.key));
@@ -166,13 +172,7 @@ function replaceParts(before: Draft, parts: Material['parts'], replacing: 'bars'
       draft = changeSection(draft, section.id, { difficulty: part.difficulty });
     }
 
-    const candidates = playOrder.map((_, i) => i).filter((i) => i > last && playOrder[i]!.sectionId === section.id);
-    // When the same tab is read again, each part goes back where it was, even past another with its name.
-    const where =
-      candidates.find((i) => {
-        const old = oldHeard.get(playOrder[i]!.key);
-        return replacing === 'bars' && old && part.heard && old.start <= part.heard.end && old.end >= part.heard.start;
-      }) ?? candidates[0];
+    const where = placeFor(part, section.id, playOrder, last, replacing === 'bars' ? oldHeard : new Map(), joining);
     const found =
       replacing === 'bars'
         ? { bars: part.bars ?? null, heard: part.heard ?? null }
@@ -187,6 +187,44 @@ function replaceParts(before: Draft, parts: Material['parts'], replacing: 'bars'
   }
 
   return tidy({ ...draft, playOrder: playOrder.filter((o) => hasContent(o) || !hadContent.has(o.key)) });
+}
+
+/** Which entry of the play order a part goes into, or undefined when it needs a new one. */
+function placeFor(
+  part: Material['parts'][number],
+  sectionId: string,
+  playOrder: DraftOccurrence[],
+  last: number,
+  oldHeard: Map<string, DraftOccurrence['heard']>,
+  joining: string | null,
+): number | undefined {
+  const candidates = playOrder.map((_, i) => i).filter((i) => i > last && playOrder[i]!.sectionId === sectionId);
+  const heardBefore = (i: number) => oldHeard.get(playOrder[i]!.key) ?? null;
+  // When the same tab is read again, each part goes back where it was, even past another with its name.
+  const same = candidates.find((i) => {
+    const old = heardBefore(i);
+    return old && part.heard && old.start <= part.heard.end && old.end >= part.heard.start;
+  });
+  if (sectionId !== joining) return same ?? candidates[0];
+
+  const hasChords = (i: number) => playOrder[i]!.chordPro !== null;
+  if (same !== undefined && hasChords(same)) return same;
+  // Joins the next chords waiting for bars, but none beyond the tab's next settled part.
+  const settled = (i: number) => heardBefore(i) !== null && (hasChords(i) || playOrder[i]!.sectionId !== joining);
+  const limit = playOrder.findIndex((_, i) => i > last && settled(i));
+  return candidates.find((i) => hasChords(i) && !heardBefore(i) && (limit === -1 || i < limit)) ?? same;
+}
+
+/** Parts that now share a name may have the bars in one entry and the chords in another. */
+function joinBarsToChords(draft: Draft, sectionId: string): Draft {
+  const parts = draft.playOrder
+    .filter((o) => o.bars && o.heard)
+    .sort((a, b) => a.heard!.start - b.heard!.start)
+    .map(({ sectionId: id, bars, heard }) => {
+      const { name, kind, difficulty } = draft.sections.find((s) => s.id === id)!;
+      return { name, kind, difficulty, bars, heard };
+    });
+  return parts.length > 0 ? replaceParts(draft, parts, 'bars', sectionId) : draft;
 }
 
 /** Drops sections that nothing uses, and choices that point at something gone. */
@@ -233,13 +271,14 @@ export function mergeSections(draft: Draft, fromId: string, intoId: string): Dra
   const from = draft.sections.find((s) => s.id === fromId);
   const into = draft.sections.find((s) => s.id === intoId);
   if (!from || !into || from === into) return draft;
-  return tidy({
+  const merged = tidy({
     ...draft,
     sections: draft.sections
       .filter((s) => s !== from)
       .map((s) => (s === into ? { ...into, notes: into.notes ?? from.notes, lesson: into.lesson ?? from.lesson } : s)),
     playOrder: draft.playOrder.map((o) => (o.sectionId === fromId ? { ...o, sectionId: intoId } : o)),
   });
+  return joinBarsToChords(merged, intoId);
 }
 
 /** Takes one time the part is played out of the song. */
@@ -296,9 +335,17 @@ export function moveInLearningOrder(draft: Draft, id: string, by: -1 | 1): Draft
   return { ...draft, learningOrder: moved(order, order.indexOf(id), by) };
 }
 
+/** The same song in another format has the same length, near enough. */
+const sameLength = (a: Draft['recording'], b: Draft['recording']) =>
+  a !== null && b !== null && Math.abs(a.durationMs - b.durationMs) < 100;
+
+export function losesMarks(draft: Draft, recording: Draft['recording']): boolean {
+  const marked = draft.marks.length > 0 || draft.playOrder.some((o) => o.startMs !== null);
+  return marked && draft.recording !== null && !sameLength(draft.recording, recording);
+}
+
 /** Marks belong to a recording, so they go with it, unless the new file is the same song in another format. */
 export function setRecording(draft: Draft, recording: Draft['recording']): Draft {
-  const same = draft.recording && recording && Math.abs(draft.recording.durationMs - recording.durationMs) < 100;
-  if (same) return { ...draft, recording };
+  if (sameLength(draft.recording, recording)) return { ...draft, recording };
   return { ...draft, recording, marks: [], playOrder: draft.playOrder.map((o) => ({ ...o, startMs: null })) };
 }
