@@ -28,7 +28,7 @@ If a mark is off, the tab is off by the same amount. Before failing check 3 or 5
 | 1 | Block C, recording, 60% | Same pitch as full speed, and clear enough to learn from | Use the plain player (Block D) | Pass |
 | 2 | Loop 4 bars, 10 times, at 60% | The gap doesn't throw off your playing | Loop tab sound; keep recordings for play-along | Pass |
 | 3 | Play a minute at 60% | The cursor stays with the music | Use the plain player with our own section markers | Pass |
-| 4 | Add to Home Screen, save a song, close the app, turn on airplane mode, reopen; repeat the next day | The song opens and plays both times | Stop; owner chooses between re-importing and a native wrapper | Pass on the first day; next day not reported yet |
+| 4 | Add to Home Screen, save a song, close the app, turn on airplane mode, reopen; repeat the next day | The song opens and plays both times | Stop; owner chooses between re-importing and a native wrapper | Pass on both days |
 | 5 | Turn on the metronome with the recording | Clicks land on the beat | Metronome with tab sound only | Pass after a fix: the click was too quiet to hear |
 
 ## Decisions
@@ -36,6 +36,6 @@ If a mark is off, the tab is off by the same amount. Before failing check 3 or 5
 1. Slow recordings down with alphaTab. Repeat this check with a real song, which is harder to slow down cleanly.
 2. Loop the recording itself.
 3. Keep alphaTab's cursor and bar marks for following the recording.
-4. Waiting for the next-day result.
+4. Keep songs in the browser's storage on the device. No re-importing or native wrapper needed.
 5. Offer the metronome with both the recording and the tab sound. alphaTab's own full volume (1) can't be heard: start at
    25 and let the player adjust it. 20 was audible but a little low.
