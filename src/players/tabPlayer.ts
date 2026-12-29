@@ -9,9 +9,16 @@ export type TabSource = 'recording' | 'tab';
 
 export interface TabPlayer extends Player {
   setSource(source: TabSource): void;
-  /** Position in the bars as heard, from 0. */
-  heardBar(): number | null;
-  seekToHeardBar(bar: number): void;
+  /** How far through what is played, from 0 to 1. */
+  fraction(): number;
+  /** Which entry of the play order is playing. */
+  currentPart(): number | null;
+  seekToPart(index: number): void;
+}
+
+interface TickRange {
+  startTick: number;
+  endTick: number;
 }
 
 /** A pause longer than this wasn't alphaTab's own. */
@@ -33,7 +40,9 @@ export function tabPlayer(options: {
   let countInVolume = 0;
   let percent = 100;
   let source: TabSource = withRecording ? 'recording' : 'tab';
-  let range: { startTick: number; endTick: number } | null = null;
+  let range: TickRange | null = null;
+  /** Where each entry of the play order is, once the tab is ready. */
+  let parts: (TickRange | null)[] = [];
   let lastTick = 0;
   let stopCounting = () => {};
 
@@ -63,16 +72,18 @@ export function tabPlayer(options: {
   api.error.on(fail);
   api.soundFontLoadFailed.on(fail);
   api.playerReady.on(() => {
+    const timesPlayed = new Map<number, number>();
+    const played = heard().map(({ masterBar: { index } }): PlayedBar => {
+      const barOccurence = timesPlayed.get(index) ?? 0;
+      timesPlayed.set(index, barOccurence + 1);
+      return { barIndex: index, barOccurence };
+    });
+    parts = heardRanges(song.playOrder.map((o) => o.bars), played).map(
+      (part) => part && { startTick: heard()[part.start]!.start, endTick: heard()[part.end]!.end },
+    );
     if (occurrenceIndex !== null) {
-      const timesPlayed = new Map<number, number>();
-      const played = heard().map(({ masterBar: { index } }): PlayedBar => {
-        const barOccurence = timesPlayed.get(index) ?? 0;
-        timesPlayed.set(index, barOccurence + 1);
-        return { barIndex: index, barOccurence };
-      });
-      const found = heardRanges(song.playOrder.map((o) => o.bars), played)[occurrenceIndex];
-      if (!found) return store.set({ error: "This part isn't in the tab. Check it in the pack maker." });
-      range = { startTick: heard()[found.start]!.start, endTick: heard()[found.end]!.end };
+      range = parts[occurrenceIndex] ?? null;
+      if (!range) return store.set({ error: "This part isn't in the tab. Check it in the pack maker." });
       api.playbackRange = range;
       api.tickPosition = range.startTick;
     }
@@ -120,11 +131,6 @@ export function tabPlayer(options: {
     api.changeTrackMute(api.score.tracks, source === 'recording');
   }
 
-  function barAt(tick: number): number | null {
-    const found = heard().findIndex((bar) => tick >= bar.start && tick < bar.end);
-    return found === -1 ? null : found;
-  }
-
   function moveTo(tick: number) {
     lastTick = tick;
     api.tickPosition = tick;
@@ -149,7 +155,7 @@ export function tabPlayer(options: {
       if (store.get().playing || !store.get().ready) return;
       soundClock.start();
       const from = api.tickPosition;
-      const bar = heard()[barAt(from) ?? 0];
+      const bar = heard().find(({ start, end }) => from >= start && from < end) ?? heard()[0];
       if (countInVolume === 0 || !bar) return void api.play();
       const beats = bar.masterBar.timeSignatureNumerator;
       const barMs = source === 'recording' ? bar.endSyncTime - bar.startSyncTime : bar.endTime - bar.startTime;
@@ -169,11 +175,19 @@ export function tabPlayer(options: {
       api.timePosition = ms;
       lastTick = api.tickPosition;
     },
-    seekToHeardBar(index) {
-      const bar = heard()[index];
-      if (bar) moveTo(bar.start);
+    fraction() {
+      const { startTick, endTick } = range ?? { startTick: 0, endTick: api.endTick || 1 };
+      return (api.tickPosition - startTick) / (endTick - startTick);
     },
-    heardBar: () => barAt(api.tickPosition),
+    currentPart() {
+      const now = api.tickPosition;
+      const found = parts.findIndex((part) => part && now >= part.startTick && now < part.endTick);
+      return found === -1 ? null : found;
+    },
+    seekToPart(index) {
+      const part = parts[index];
+      if (part) moveTo(part.startTick);
+    },
     setSource(next) {
       source = withRecording ? next : 'tab';
       if (store.get().ready) applySource();

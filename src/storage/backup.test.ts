@@ -23,7 +23,7 @@ test('what is written comes back equal, without the session', () => {
     ok: true,
     madeOn: today,
     records: [record],
-    settings: { focusSongId: record.songId, minutes: 30, clickVolume: 25, countIn: true },
+    settings: { focusSongId: record.songId, minutes: 30, clickVolume: 25, countIn: true, metronome: false },
   });
 });
 

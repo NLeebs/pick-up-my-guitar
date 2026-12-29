@@ -29,6 +29,25 @@ export interface Player {
 
 export const IDLE: PlayerState = { ready: false, playing: false, countingIn: false, positionMs: 0, loops: 0, error: null };
 
+/** Stands in when a player can't be made, so the reason is shown. */
+export function brokenPlayer(error: string): Player {
+  const nothing = () => {};
+  const state = { ...IDLE, error };
+  return {
+    getState: () => state,
+    subscribe: () => nothing,
+    play: nothing,
+    pause: nothing,
+    seek: nothing,
+    setSpeed: nothing,
+    setLooping: nothing,
+    setClick: nothing,
+    setCountIn: nothing,
+    resetLoops: nothing,
+    destroy: nothing,
+  };
+}
+
 export function createStore(initial: PlayerState = IDLE) {
   let state = initial;
   const listeners = new Set<() => void>();

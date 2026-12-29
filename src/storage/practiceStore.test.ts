@@ -56,7 +56,7 @@ test('an open window lets a newer version of the app upgrade the database', asyn
 
 test('starts with 20 minutes, a count-in and an audible click', async () => {
   expect(await store.settings()).toEqual({
-    focusSongId: null, minutes: 20, clickVolume: 25, countIn: true, firstUsed: null, lastBackup: null, session: null,
+    focusSongId: null, minutes: 20, clickVolume: 25, countIn: true, metronome: false, firstUsed: null, lastBackup: null, session: null,
   });
 });
 

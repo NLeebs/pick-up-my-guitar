@@ -41,6 +41,7 @@ const backupSchema = z.object({
     minutes: z.union([z.literal(10), z.literal(20), z.literal(30)]),
     clickVolume: z.number().min(1).max(40),
     countIn: z.boolean(),
+    metronome: z.boolean(),
   }),
 });
 
@@ -51,13 +52,13 @@ export type BackupResult =
   | { ok: false; message: string };
 
 export function writeBackup(records: SongRecord[], settings: Settings, today: string): { fileName: string; text: string } {
-  const { focusSongId, minutes, clickVolume, countIn } = settings;
+  const { focusSongId, minutes, clickVolume, countIn, metronome } = settings;
   const backup: z.infer<typeof backupSchema> = {
     app: 'pick-up-my-guitar',
     backupVersion: BACKUP_VERSION,
     madeOn: today,
     records,
-    settings: { focusSongId, minutes, clickVolume, countIn },
+    settings: { focusSongId, minutes, clickVolume, countIn, metronome },
   };
   return { fileName: `guitar-practice-${today}.json`, text: JSON.stringify(backup, null, 2) };
 }

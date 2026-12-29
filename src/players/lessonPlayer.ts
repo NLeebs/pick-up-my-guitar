@@ -56,13 +56,8 @@ function loadYouTube(): Promise<YouTubeApi> {
   return loading;
 }
 
-export interface LessonPlayer extends Player {
-  /** The speed YouTube is really using, as a percentage. */
-  rate(): number;
-}
-
 /** Repeats a lesson in YouTube's own visible player. */
-export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; host: HTMLElement }): LessonPlayer {
+export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; host: HTMLElement }): Player {
   const { lesson, host } = options;
   const { startSec, endSec } = lesson;
   const store = createStore();
@@ -70,7 +65,6 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
   let video: YouTubePlayer | null = null;
   let created: YouTubePlayer | null = null;
   let percent = 100;
-  let usedRate = 1;
   let looping = true;
   let destroyed = false;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -79,8 +73,8 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
     if (!video) return;
     const wanted = percent / 100;
     const rates = video.getAvailablePlaybackRates();
-    usedRate = rates.reduce((best, rate) => (Math.abs(rate - wanted) < Math.abs(best - wanted) ? rate : best), 1);
-    video.setPlaybackRate(usedRate);
+    const nearest = rates.reduce((best, rate) => (Math.abs(rate - wanted) < Math.abs(best - wanted) ? rate : best), 1);
+    video.setPlaybackRate(nearest);
   }
 
   function reachEnd() {
@@ -137,7 +131,6 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
       percent = next;
       applySpeed();
     },
-    rate: () => usedRate * 100,
     setLooping(on) {
       looping = on;
     },

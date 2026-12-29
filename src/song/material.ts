@@ -16,7 +16,7 @@ export interface SectionMaterial {
 }
 
 /** With fewer marks the tab can't follow the recording. */
-const MARKS_NEEDED = 2;
+export const MARKS_NEEDED = 2;
 
 export function materialOf(song: Song, sectionId: string): SectionMaterial {
   const section = song.sections.find((s) => s.id === sectionId);

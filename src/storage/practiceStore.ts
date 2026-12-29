@@ -18,6 +18,7 @@ export interface Settings {
   /** alphaTab's scale, where 1 can't be heard. */
   clickVolume: number;
   countIn: boolean;
+  metronome: boolean;
   /** The day of the first rating. */
   firstUsed: string | null;
   lastBackup: string | null;
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   minutes: 20,
   clickVolume: 25,
   countIn: true,
+  metronome: false,
   firstUsed: null,
   lastBackup: null,
   session: null,
