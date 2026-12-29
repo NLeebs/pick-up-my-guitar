@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 
 const FORBIDDEN =
-  /\.(gp|gp3|gp4|gp5|gpx|musicxml|mxl|xml|capx|tef|alphatex|midi?|mp3|m4a|wav|flac|aac|ogg|aiff?|cho|chopro|chordpro|zip)$|(^|\/)song\.json$/i;
+  /\.(gp|gp3|gp4|gp5|gpx|musicxml|mxl|xml|capx|tef|alphatex|midi?|mp3|m4a|wav|flac|aac|ogg|aiff?|opus|wma|mp4|caf|ptb|tab|m4p|m4b|cho|chopro|chordpro|zip)$|(^|\/)song\.json$/i;
 
 export function findForbidden(paths) {
   return paths.filter((path) => !path.startsWith('public/demo/') && FORBIDDEN.test(path));

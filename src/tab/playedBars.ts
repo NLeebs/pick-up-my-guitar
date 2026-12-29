@@ -1,4 +1,3 @@
-// Throwaway: delete after docs/ipad-test.md is decided.
 import * as alphaTab from '@coderline/alphatab';
 import type { SyncPoint } from '../pack/schema';
 

@@ -71,7 +71,11 @@ const songSchema = z
     playOrder: z.array(occurrenceSchema),
     learningOrder: z.array(z.string()),
     syncPoints: z.array(syncPointSchema),
-    files: z.object({ tab: text.nullable(), trackIndex: count, recording: text.nullable() }),
+    files: z.object({
+      tab: z.string().regex(/^tab(\.[a-z0-9]+)?$/, 'must be a name like tab.gp5').nullable(),
+      trackIndex: count,
+      recording: z.string().regex(/^recording(\.[a-z0-9]+)?$/, 'must be a name like recording.mp3').nullable(),
+    }),
   })
   .superRefine((song, ctx) => {
     const bad = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
