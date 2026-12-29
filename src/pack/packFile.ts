@@ -16,7 +16,7 @@ export const MESSAGES = {
   tooLarge: 'This pack is larger than 100 MB, which is too big to open.',
 } as const;
 
-const MAX_UNPACKED_BYTES = 100 * 1024 * 1024;
+export const MAX_UNPACKED_BYTES = 100 * 1024 * 1024;
 
 /** The name a file gets inside a pack, like "tab.gp5". */
 export function packedName(kind: 'tab' | 'recording', originalName: string): string {
