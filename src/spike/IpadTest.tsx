@@ -5,7 +5,7 @@ import { packedName, readPack, writePack, type Pack } from '../pack/packFile';
 import { SCHEMA_VERSION, type Song, type SyncPoint } from '../pack/schema';
 import { requestPersistence } from '../storage/persistence';
 import { openSongStore, type SongStore, type SongSummary } from '../storage/songStore';
-import { markingWarning, playedBars, syncPointFor, type PlayedBar } from './sync';
+import { markingWarning, playedBars, syncPointFor, type PlayedBar } from '../tab/playedBars';
 
 const SPEEDS = [0.5, 0.6, 0.8, 1];
 const STANDARD_TUNING = { name: 'Standard', strings: ['E2', 'A2', 'D3', 'G3', 'B3', 'E4'] };

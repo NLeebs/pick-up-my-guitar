@@ -27,6 +27,14 @@ public/soundfont
 *.ogg
 *.aif
 *.aiff
+*.opus
+*.wma
+*.mp4
+*.caf
+*.ptb
+*.tab
+*.m4p
+*.m4b
 *.cho
 *.chopro
 *.chordpro

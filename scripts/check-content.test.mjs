@@ -7,6 +7,10 @@ test('refuses packs, tabs, chord files and audio anywhere, in any letter case', 
     's.chordpro', 't.xml', 'u.mid', 'x/song.json'];
   expect(findForbidden(bad)).toEqual(bad);
 });
+test('refuses the less common audio and tab types too', () => {
+  const bad = ['a.opus', 'b.wma', 'c.mp4', 'd.caf', 'e.ptb', 'f.tab', 'g.m4p', 'h.M4B'];
+  expect(findForbidden(bad)).toEqual(bad);
+});
 test('allows code and the demo folder', () => {
   expect(findForbidden(['src/App.tsx', 'package.json', 'public/demo/blues.zip'])).toEqual([]);
 });

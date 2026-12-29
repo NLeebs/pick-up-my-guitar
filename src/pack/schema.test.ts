@@ -80,6 +80,15 @@ test.each<[string, Partial<Song>]>([
 ])('%s is invalid', (_name, change) =>
   expect(parseSong(testSong(change))).toMatchObject({ ok: false, reason: 'invalid' }));
 
+test.each(['song.json', '../x.gp5', 'recording.mp3', 'tab.GP5', 'tab/x.gp5'])('%s is refused as the tab name', (tab) =>
+  expect(parseSong(testSong({ files: { ...bothFiles, tab } })).ok).toBe(false));
+
+test.each(['song.json', '../x.mp3', 'tab.gp5'])('%s is refused as the recording name', (recording) =>
+  expect(parseSong(testSong({ files: { ...bothFiles, recording } })).ok).toBe(false));
+
+test('a tab and recording without an extension are allowed', () =>
+  expect(parseSong(testSong({ files: { tab: 'tab', trackIndex: 0, recording: 'recording' } })).ok).toBe(true));
+
 test('detail names the first bad field in plain words', () => {
   expect(parseSong(testSong({ title: ' ' }))).toMatchObject({ detail: 'title: must not be blank' });
   expect(parseSong(testSong({ sections: [section({ name: '' })] }))).toMatchObject({

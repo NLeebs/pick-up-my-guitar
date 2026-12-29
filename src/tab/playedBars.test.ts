@@ -1,6 +1,6 @@
 import * as alphaTab from '@coderline/alphatab';
 import { expect, test } from 'vitest';
-import { markingWarning, playedBars, syncPointFor } from './sync';
+import { markingWarning, playedBars, syncPointFor } from './playedBars';
 
 /** Four made-up bars, where bars 1 and 2 are repeated: heard as 1 2 1 2 3 4. */
 function repeatedScore() {
