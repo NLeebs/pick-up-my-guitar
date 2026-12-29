@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { chordNames, readChordPro } from './chordPro';
+import { readChordText } from '../maker/chordText';
+import { chordNames, directiveIn, readChordPro } from './chordPro';
 
 const line = (...pieces: [string | null, string][]) => ({ kind: 'line', pieces: pieces.map(([chord, text]) => ({ chord, text })) });
 
@@ -26,4 +27,19 @@ test('works with Windows line endings', () => {
 
 test('names each different chord once, in the order played', () => {
   expect(chordNames('[G]la [C]la\n[N.C.]la [G]la [Riff] [F#m7b5]')).toEqual(['G', 'C', 'F#m7b5']);
+});
+
+test('reads a directive with a colon, a space or no value', () => {
+  expect(['{title: La La }', ' { comment softly } ', '{soc}', '{ key : G }', 'la {x}', '{}', '{x'].map(directiveIn)).toEqual([
+    { name: 'title', value: 'La La' }, { name: 'comment', value: 'softly' }, { name: 'soc', value: '' },
+    { name: 'key', value: 'G' }, null, null, null,
+  ]);
+});
+
+test('a broken line with a long run of spaces does not freeze the page', () => {
+  const line = `{c${' '.repeat(1500)}x`;
+  const from = performance.now();
+  readChordPro(line);
+  readChordText(line);
+  expect(performance.now() - from).toBeLessThan(100);
 });

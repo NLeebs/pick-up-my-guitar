@@ -1,5 +1,5 @@
 import type { Section } from '../pack/schema';
-import { isChord, NO_CHORD } from '../song/chordPro';
+import { directiveIn, isChord, NO_CHORD } from '../song/chordPro';
 import { UNKNOWN_DIFFICULTY, type Material } from './draft';
 
 type Part = Material['parts'][number];
@@ -113,10 +113,9 @@ type Directive =
   | { type: 'end' | 'tab' | 'comment' | 'ignored' };
 
 function readDirective(line: string): Directive | null {
-  const match = /^\s*\{\s*([a-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}$/i.exec(line);
-  if (!match) return null;
-  let name = match[1]!.toLowerCase();
-  let value = match[2] ?? '';
+  const found = directiveIn(line);
+  if (!found) return null;
+  let { name, value } = found;
   if (name === 'meta') [, name, value] = /^(\S+)\s*(.*)$/.exec(value) ?? ['', 'meta', ''];
 
   const start = SHORT_NAMES[name] ?? /^start_of_(.+)$/.exec(name)?.[1] ?? (name === 'chorus' ? name : null);
