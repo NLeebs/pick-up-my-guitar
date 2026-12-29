@@ -77,7 +77,7 @@ test('an empty heading after a full one repeats its words', () =>
 
 test('an empty heading with nothing to repeat is a blank part', () => {
   const [part] = parts('[Solo]');
-  expect(part).toMatchObject({ name: 'Solo', kind: 'solo' });
+  expect(part).toMatchObject({ name: 'Solo', kind: 'solo', difficulty: 3 });
   expect(part?.chordPro).toBeUndefined();
   expect(part?.lengthBars).toBeUndefined();
 });

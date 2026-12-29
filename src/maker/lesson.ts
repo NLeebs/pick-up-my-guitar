@@ -1,3 +1,5 @@
+import type { Section } from '../pack/schema';
+
 const HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'www.youtube-nocookie.com'];
 
 export function parseLessonLink(text: string): { videoId: string; startSec: number } | null {
@@ -40,4 +42,21 @@ export function formatTime(seconds: number): string {
   const hours = Math.floor(whole / 3600);
   const minutes = Math.floor(whole / 60) % 60;
   return hours > 0 ? `${hours}:${two(minutes)}:${two(whole % 60)}` : `${minutes}:${two(whole % 60)}`;
+}
+
+export interface LessonText {
+  link: string;
+  start: string;
+  end: string;
+}
+
+/** Reads what was typed. A blank start uses the time in the link. */
+export function readLesson({ link, start, end }: LessonText): { lesson: NonNullable<Section['lesson']> } | { problem: string } {
+  const video = parseLessonLink(link);
+  if (!video) return { problem: "That isn't a YouTube link." };
+  const startSec = start.trim() ? parseTime(start) : video.startSec;
+  const endSec = end.trim() ? parseTime(end) : null;
+  if (startSec === null || (end.trim() && endSec === null)) return { problem: 'Write times like 1:23.' };
+  if (endSec !== null && endSec <= startSec) return { problem: 'The end must be after the start.' };
+  return { lesson: { videoId: video.videoId, startSec, endSec } };
 }

@@ -79,6 +79,9 @@ export function emptyDraft(): Draft {
   };
 }
 
+/** For a part with nothing in it to judge by. */
+export const UNKNOWN_DIFFICULTY = 3;
+
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** An id never changes once given, because practice history is kept under it. */
@@ -106,7 +109,7 @@ export function ensureSection(
   draft: Draft,
   name: string,
   kind: Section['kind'] = 'chords',
-  difficulty = 1,
+  difficulty = UNKNOWN_DIFFICULTY,
 ): { draft: Draft; section: DraftSection } {
   const found = draft.sections.find((s) => sameName(s.name, name));
   if (found) return { draft, section: found };
@@ -148,12 +151,18 @@ function replaceParts(before: Draft, parts: Material['parts'], replacing: 'bars'
     replacing === 'bars' ? { ...o, bars: null, heard: null } : { ...o, chordPro: null, lengthBars: null },
   );
 
+  const unjudged = new Set(
+    before.sections
+      .filter((s) => !before.playOrder.some((o) => o.sectionId === s.id && hasContent(o)))
+      .map((s) => s.id),
+  );
+
   let last = -1;
   for (const part of parts) {
     const ensured = ensureSection(draft, part.name, part.kind, part.difficulty);
     const { section } = ensured;
     draft = ensured.draft;
-    if (section.difficultyEstimated && part.difficulty > section.difficulty) {
+    if (section.difficultyEstimated && (part.difficulty > section.difficulty || unjudged.delete(section.id))) {
       draft = changeSection(draft, section.id, { difficulty: part.difficulty });
     }
 
@@ -249,4 +258,47 @@ export function learningOrderOf(draft: Draft): string[] {
   if (!draft.learningOrder) return easiestFirst;
   const kept = draft.learningOrder.filter((id) => easiestFirst.includes(id));
   return [...kept, ...easiestFirst.filter((id) => !kept.includes(id))];
+}
+
+export function isBlank(draft: Draft): boolean {
+  return JSON.stringify({ ...draft, id: '' }) === JSON.stringify({ ...emptyDraft(), id: '' });
+}
+
+/** A blank part at the end of the song, to name and fill in. */
+export function addPart(draft: Draft): Draft {
+  let n = draft.sections.length + 1;
+  while (draft.sections.some((s) => sameName(s.name, `Part ${n}`))) n += 1;
+  const { draft: next, section } = ensureSection(draft, `Part ${n}`);
+  return { ...next, playOrder: [...next.playOrder, newOccurrence(section.id)] };
+}
+
+export function removeSection(draft: Draft, id: string): Draft {
+  return tidy({
+    ...draft,
+    sections: draft.sections.filter((s) => s.id !== id),
+    playOrder: draft.playOrder.filter((o) => o.sectionId !== id),
+  });
+}
+
+/** Swaps an item with its neighbor. At either end, nothing moves. */
+function moved<T>(items: T[], index: number, by: -1 | 1): T[] {
+  const other = index + by;
+  if (index < 0 || other < 0 || other >= items.length) return items;
+  return items.with(index, items[other]!).with(other, items[index]!);
+}
+
+export function moveOccurrence(draft: Draft, key: string, by: -1 | 1): Draft {
+  return { ...draft, playOrder: moved(draft.playOrder, draft.playOrder.findIndex((o) => o.key === key), by) };
+}
+
+export function moveInLearningOrder(draft: Draft, id: string, by: -1 | 1): Draft {
+  const order = learningOrderOf(draft);
+  return { ...draft, learningOrder: moved(order, order.indexOf(id), by) };
+}
+
+/** Marks belong to a recording, so they go with it, unless the new file is the same song in another format. */
+export function setRecording(draft: Draft, recording: Draft['recording']): Draft {
+  const same = draft.recording && recording && Math.abs(draft.recording.durationMs - recording.durationMs) < 100;
+  if (same) return { ...draft, recording };
+  return { ...draft, recording, marks: [], playOrder: draft.playOrder.map((o) => ({ ...o, startMs: null })) };
 }

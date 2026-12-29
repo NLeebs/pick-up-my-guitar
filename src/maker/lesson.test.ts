@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatTime, parseLessonLink, parseTime } from './lesson';
+import { formatTime, parseLessonLink, parseTime, readLesson } from './lesson';
 
 const ID = 'abc_DEF-123';
 
@@ -46,3 +46,17 @@ test.each([
   [3723, '1:02:03'],
   [59.9, '0:59'],
 ])('%d seconds is shown as %s', (seconds, text) => expect(formatTime(seconds)).toBe(text));
+
+test('a lesson is read from its link and times', () => {
+  const link = `https://youtu.be/${ID}?t=75`;
+  expect(readLesson({ link, start: '', end: '' })).toEqual({ lesson: { videoId: ID, startSec: 75, endSec: null } });
+  expect(readLesson({ link, start: '0:10', end: '1:00' })).toEqual({ lesson: { videoId: ID, startSec: 10, endSec: 60 } });
+});
+
+test('a lesson that cannot be used says why', () => {
+  const link = `https://youtu.be/${ID}`;
+  expect(readLesson({ link: 'la la', start: '', end: '' })).toEqual({ problem: "That isn't a YouTube link." });
+  expect(readLesson({ link, start: 'x', end: '' })).toEqual({ problem: 'Write times like 1:23.' });
+  expect(readLesson({ link, start: '', end: '1:75' })).toEqual({ problem: 'Write times like 1:23.' });
+  expect(readLesson({ link, start: '1:00', end: '0:30' })).toEqual({ problem: 'The end must be after the start.' });
+});

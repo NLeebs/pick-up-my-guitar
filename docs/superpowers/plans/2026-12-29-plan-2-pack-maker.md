@@ -56,8 +56,10 @@ Left for Plan 3: custom chord shapes, because they need the chord diagrams built
 
 **Files:** none in the repo.
 
-- [ ] **Step 1:** Make a clickable HTML mockup with made-up content, at 1280 px wide: one scrolling page with the six steps from the spec (Add what you have, Check the draft, Check the timing, Mark the recording, Add the sound, Export) and a side panel, always visible, listing what is still missing. Show three states: empty, chords-only, and tab with recording.
-- [ ] **Step 2:** Send it to the owner. Tasks 2 to 7 don't depend on it and continue meanwhile. **Do not start Task 8 without approval.** Record requested changes under this task.
+- [x] **Step 1:** Make a clickable HTML mockup with made-up content, at 1280 px wide: one scrolling page with the six steps from the spec (Add what you have, Check the draft, Check the timing, Mark the recording, Add the sound, Export) and a side panel, always visible, listing what is still missing. Show three states: empty, chords-only, and tab with recording.
+- [x] **Step 2:** Send it to the owner. Tasks 2 to 7 don't depend on it and continue meanwhile. **Do not start Task 8 without approval.** Record requested changes under this task.
+
+Approved 2026-12-29. One change from the mockup: parts that come from a tab have no move or remove buttons in the play order, because the tab sets their order.
 
 ### Task 2: Tighten the pack format
 

@@ -1,10 +1,16 @@
 import { expect, test } from 'vitest';
 import {
   addMaterial,
+  addPart,
   emptyDraft,
+  isBlank,
   learningOrderOf,
   mergeSections,
+  moveInLearningOrder,
+  moveOccurrence,
+  removeSection,
   renameSection,
+  setRecording,
   setTab,
   type Draft,
   type Material,
@@ -188,4 +194,58 @@ test('reading the same bars again leaves an unmatched occurrence in its place', 
   draft = add(draft, chords('Intro'), chords('Bridge'), chords('Verse'));
   draft = renameSection(draft, 'bridge', 'Verse');
   expect(add(draft, bars('Intro', 0, 1), bars('Verse', 2, 3))).toEqual(draft);
+});
+
+test('a draft is blank until something is in it', () => {
+  expect(isBlank(emptyDraft())).toBe(true);
+  expect(isBlank({ ...emptyDraft(), title: 'La' })).toBe(false);
+  expect(isBlank(add(emptyDraft(), chords('Verse')))).toBe(false);
+  expect(isBlank({ ...emptyDraft(), capo: 2 })).toBe(false);
+});
+
+test('a part added by hand gets a name of its own and a place at the end', () => {
+  const draft = addPart(addPart(add(emptyDraft(), chords('Verse'))));
+  expect(draft.sections.map((s) => s.name)).toEqual(['Verse', 'Part 2', 'Part 3']);
+  expect(draft.playOrder.map((o) => o.sectionId)).toEqual(['verse', 'part-2', 'part-3']);
+  expect(addPart(add(emptyDraft(), chords('Part 2'))).sections.map((s) => s.name)).toEqual(['Part 2', 'Part 3']);
+});
+
+test('removing a part takes every time it is played', () => {
+  const draft = { ...add(emptyDraft(), chords('A'), chords('B'), chords('A')), learningOrder: ['b', 'a'] };
+  draft.sections[0] = { ...draft.sections[0]!, notes: 'Slowly' };
+  const next = removeSection(frozen(draft), 'a');
+  expect(ids(next)).toEqual(['b']);
+  expect(next.playOrder.map((o) => o.sectionId)).toEqual(['b']);
+  expect(next.learningOrder).toEqual(['b']);
+});
+
+test('moving within the song stops at its ends', () => {
+  const draft = add(emptyDraft(), chords('A'), chords('B'));
+  const [a, b] = draft.playOrder.map((o) => o.key) as [string, string];
+  expect(moveOccurrence(frozen(draft), b, -1).playOrder.map((o) => o.key)).toEqual([b, a]);
+  expect(moveOccurrence(draft, b, 1)).toEqual(draft);
+  expect(moveOccurrence(draft, a, -1)).toEqual(draft);
+});
+
+test('moving in the learning order makes it hand-made', () => {
+  const draft = add(emptyDraft(), chords('A'), chords('B'), chords('C'));
+  expect(moveInLearningOrder(frozen(draft), 'c', -1).learningOrder).toEqual(['a', 'c', 'b']);
+});
+
+test('a different recording clears the marks, and the same song in another file keeps them', () => {
+  const recording = { name: 'a.wav', bytes: Uint8Array.of(1), durationMs: 90_000 };
+  const draft: Draft = { ...add(emptyDraft(), chords('A')), recording, marks: [{ heardBar: 1, ms: 2000 }] };
+  draft.playOrder[0]!.startMs = 500;
+  const same = setRecording(frozen(draft), { ...recording, name: 'a.mp3', durationMs: 90_060 });
+  expect(same).toMatchObject({ recording: { name: 'a.mp3' }, marks: draft.marks, playOrder: [{ startMs: 500 }] });
+  for (const other of [{ ...recording, durationMs: 80_000 }, null]) {
+    expect(setRecording(draft, other)).toMatchObject({ recording: other, marks: [], playOrder: [{ startMs: null }] });
+  }
+});
+
+test('a blank part counts as middling until something in it can be judged', () => {
+  const draft = addPart(add(emptyDraft(), chords('Verse')));
+  expect(draft.sections[1]).toMatchObject({ difficulty: 3, difficultyEstimated: true });
+  expect(learningOrderOf(draft)).toEqual(['verse', 'part-2']);
+  expect(add(draft, chords('Verse'), chords('Part 2')).sections[1]).toMatchObject({ id: 'part-2', difficulty: 1 });
 });

@@ -1,5 +1,5 @@
 import type { Section } from '../pack/schema';
-import type { Material } from './draft';
+import { UNKNOWN_DIFFICULTY, type Material } from './draft';
 
 type Part = Material['parts'][number];
 
@@ -244,7 +244,7 @@ function toParts(blocks: Block[]): Part[] {
     if (!from && sounding === 0) continue;
     const name = from?.name ?? `Part ${++unnamed}`;
     const kind = kindFromName(name) ?? 'chords';
-    let part: Part = { name, kind, difficulty: 1 };
+    let part: Part = { name, kind, difficulty: UNKNOWN_DIFFICULTY };
     if (sounding > 0) {
       const chordPro = lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
       part = { ...part, difficulty: difficultyOf(chordPro), chordPro, lengthBars: sounding * 2 };
