@@ -130,6 +130,9 @@ body:has(.app) { margin: 0; background: #fffded; }
   .info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 0 26px 12px; color: var(--soft); font-size: 17px; }
   .info b { color: var(--ink); }
   .music { position: relative; flex: 1; min-height: 160px; overflow: auto; margin: 0 26px; padding: 14px 20px; border: 1.5px solid var(--line); border-radius: 14px; }
+  .layers { overflow: hidden; padding: 0; }
+  /* Apart from what lies over it, which must not scroll away with the tab. */
+  .scroll { position: absolute; inset: 0; overflow: auto; padding: 14px 20px; }
   .over { position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 18px 24px; background: var(--ivory); }
   .over.lesson { padding: 0; }
   .over iframe { display: block; border: 0; }

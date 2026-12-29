@@ -158,9 +158,11 @@ export function SectionPractice(props: {
           {problem || error}
         </p>
       )}
-      <div className="music" ref={tabScroller}>
+      <div className="music layers">
         {/* Stays in place under the other views, because it can only be drawn while it has a size. */}
-        {loops === 'tab' && <div ref={tabHost} className="tab" inert={view !== 'tab'} />}
+        <div className="scroll" ref={tabScroller}>
+          {loops === 'tab' && <div ref={tabHost} className="tab" inert={view !== 'tab'} />}
+        </div>
         {view === 'chords' && (
           <div className="over">
             <ChordDiagrams names={chordNames(chordPro)} song={song} />
@@ -305,13 +307,12 @@ function RatingRow(props: {
     const today = dayNow();
     let before: Progress | null = null;
     let after: Progress | null = null;
-    await updateRecord(song.id, (record) => {
+    const isSaved = await updateRecord(song.id, (record) => {
       before = progressOf(record, sectionId);
       after = rate(before, rating, { speed, today });
       return { ...record, sections: { ...record.sections, [sectionId]: after } };
     });
-    // Not saved: the reason is shown at the top.
-    if (!before || !after) return;
+    if (!isSaved || !before || !after) return;
     void updateSettings((s) => (s.firstUsed ? s : { ...s, firstUsed: today }));
     setUndo({ progress: before, speed });
     setMessage(ratedText(rating, before, after, speed));
@@ -321,7 +322,11 @@ function RatingRow(props: {
 
   async function takeBack() {
     if (!undo) return;
-    await updateRecord(song.id, (record) => ({ ...record, sections: { ...record.sections, [sectionId]: undo.progress } }));
+    const isSaved = await updateRecord(song.id, (record) => ({
+      ...record,
+      sections: { ...record.sections, [sectionId]: undo.progress },
+    }));
+    if (!isSaved) return;
     if (undo.speed !== null) onSpeed(undo.speed);
     setUndo(null);
     setMessage('Taken back.');

@@ -1,8 +1,9 @@
 import { audioType, CANNOT_PLAY } from '../pack/audio';
 import { createStore, type Player } from './player';
-import { countIn, soundClock } from './sounds';
+import { countIn, soundClock, type Clock } from './sounds';
 
 const COUNT_IN_BEATS = 4;
+const SLACK_MS = 100;
 
 /** Plays a recording, or one part of it, without a tab. There is no metronome, because its beats aren't known. */
 export function recordingPlayer(options: {
@@ -12,8 +13,9 @@ export function recordingPlayer(options: {
   range: { startMs: number; endMs: number } | null;
   /** Without one there is no count-in. */
   tempo: number | null;
+  clock?: Clock;
 }): Player {
-  const { bytes, name, range, tempo } = options;
+  const { bytes, name, range, tempo, clock = soundClock } = options;
   const store = createStore();
   const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: audioType(name) }));
   const audio = new Audio();
@@ -56,6 +58,8 @@ export function recordingPlayer(options: {
     frame = requestAnimationFrame(watch);
     if (audio.paused || audio.seeking) return;
     if (nowMs() >= endMs()) reachEnd();
+    // The device may start a file from its beginning, whatever it was told before.
+    else if (nowMs() < startMs - SLACK_MS) seek(startMs);
     else store.set({ positionMs: nowMs() });
   }
 
@@ -63,14 +67,15 @@ export function recordingPlayer(options: {
     audio.play().catch((error: unknown) => {
       // Pausing before it has begun isn't a failure.
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      store.set({ playing: false, error: CANNOT_PLAY });
+      // Refused for now, as when a call has the sound. Another tap may work.
+      const isRefused = error instanceof DOMException && error.name === 'NotAllowedError';
+      store.set({ playing: false, countingIn: false, error: isRefused ? null : CANNOT_PLAY });
     });
   }
 
   audio.addEventListener('loadedmetadata', () => {
     applySpeed();
-    seek(Math.max(store.get().positionMs, startMs));
-    store.set({ ready: true });
+    seek(store.get().positionMs);
   });
   audio.addEventListener('playing', () => {
     if (store.get().countingIn) return;
@@ -90,30 +95,35 @@ export function recordingPlayer(options: {
   audio.addEventListener('error', () => store.set({ ready: false, playing: false, error: CANNOT_PLAY }));
   audio.preload = 'auto';
   audio.src = url;
-  store.set({ positionMs: startMs });
+  // Ready before the file is read, because an iPad may hold it back until the tap.
+  store.set({ ready: true, positionMs: startMs });
+
+  function pause() {
+    stopCounting();
+    store.set({ countingIn: false, playing: false });
+    audio.pause();
+  }
+  const forget = clock.onInterrupted(pause);
 
   return {
     getState: store.get,
     subscribe: store.subscribe,
     play() {
       if (store.get().playing || !store.get().ready) return;
-      soundClock.start();
+      clock.start();
+      if (nowMs() < startMs - SLACK_MS || nowMs() >= endMs()) seek(store.get().positionMs);
       if (!tempo || countInVolume === 0) return start();
       // Started and stopped inside the tap, so the device lets it start by itself after the clicks.
       store.set({ playing: true, countingIn: true });
       start();
       audio.pause();
       const beatMs = 60_000 / tempo / (percent / 100);
-      stopCounting = countIn(soundClock, { beatMs, beats: COUNT_IN_BEATS, volume: countInVolume }, () => {
+      stopCounting = countIn(clock, { beatMs, beats: COUNT_IN_BEATS, volume: countInVolume }, () => {
         store.set({ countingIn: false });
         start();
       });
     },
-    pause() {
-      stopCounting();
-      store.set({ countingIn: false, playing: false });
-      audio.pause();
-    },
+    pause,
     seek,
     setSpeed(next) {
       percent = next;
@@ -129,6 +139,7 @@ export function recordingPlayer(options: {
     resetLoops: () => store.set({ loops: 0 }),
     destroy() {
       stopCounting();
+      forget();
       cancelAnimationFrame(frame);
       audio.pause();
       audio.removeAttribute('src');

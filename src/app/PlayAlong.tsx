@@ -214,7 +214,7 @@ function Rough({ song, onBack, onDone }: { song: Song; onBack(): void; onDone():
 
   async function save() {
     const today = dayNow();
-    await updateRecord(song.id, (record) => ({
+    const isSaved = await updateRecord(song.id, (record) => ({
       ...record,
       lastPlayed: today,
       sections: {
@@ -222,6 +222,7 @@ function Rough({ song, onBack, onDone }: { song: Song; onBack(): void; onDone():
         ...Object.fromEntries(rough.map((id) => [id, setState(progressOf(record, id), 'rusty', today)])),
       },
     }));
+    if (!isSaved) return;
     await updateSettings((s) => (s.firstUsed ? s : { ...s, firstUsed: today }));
     onDone();
   }

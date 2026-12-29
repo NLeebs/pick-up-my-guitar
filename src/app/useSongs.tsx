@@ -20,7 +20,8 @@ export interface AppData {
   loadPack(songId: string): Promise<Pack | null>;
   savePack(pack: Pack, replace: boolean): Promise<'saved' | 'exists' | 'storage-full'>;
   removeSong(songId: string): Promise<void>;
-  updateRecord(songId: string, change: (record: SongRecord) => SongRecord): Promise<void>;
+  /** False when it couldn't be saved. The reason is then shown at the top. */
+  updateRecord(songId: string, change: (record: SongRecord) => SongRecord): Promise<boolean>;
   updateSettings(change: (settings: Settings) => Settings): Promise<void>;
   restore(records: SongRecord[], settings: Partial<Settings>): Promise<void>;
 }
@@ -122,7 +123,9 @@ export function SongsProvider({ children }: { children: ReactNode }) {
       },
       async updateRecord(id, change) {
         const record = await attempt(practice.updateRecord(id, change));
-        if (record) set((now) => ({ records: new Map(now.records).set(id, record) }));
+        if (!record) return false;
+        set((now) => ({ records: new Map(now.records).set(id, record) }));
+        return true;
       },
       async updateSettings(change) {
         const next = await attempt(practice.updateSettings(change));

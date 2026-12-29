@@ -17,7 +17,7 @@ export function songChords(song: Song): string[] {
 export function AskPlayed({ song }: { song: Song }) {
   const { updateRecord, updateSettings } = useSongs();
   async function answer(playedBefore: boolean) {
-    await updateRecord(song.id, () => startRecord(song, playedBefore));
+    if (!(await updateRecord(song.id, () => startRecord(song, playedBefore)))) return;
     // The first song is the one to learn, until another is chosen.
     await updateSettings((s) => ({ ...s, focusSongId: s.focusSongId ?? song.id }));
   }

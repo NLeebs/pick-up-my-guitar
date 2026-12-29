@@ -76,3 +76,17 @@ test('chords without a tempo are rated without a speed', async ({ page }) => {
   await page.getByRole('button', { name: 'Clean' }).click();
   await expect(page.getByText('Clean. Saved.')).toBeVisible();
 });
+
+test('a rating that could not be saved is not shown as saved', async ({ page }) => {
+  await addSong(page, chordSong());
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('', 'QuotaExceededError');
+    };
+  });
+  await page.getByRole('button', { name: 'Clean' }).click();
+  await expect(page.getByText('This iPad is out of space. Nothing was changed.')).toBeVisible();
+  await expect(page.getByText(/Up to/)).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Speed' }).getByRole('status')).toHaveText('60%');
+});

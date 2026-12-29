@@ -62,12 +62,14 @@ function tabXml(bars: number): string {
   );
 }
 
-/** Two bars of verse and two of chorus, with nothing but a tab. */
-export function tabPack(playOrder: Occurrence[] = [part('verse', { bars: { start: 0, end: 1 } }), part('chorus', { bars: { start: 2, end: 3 } })]): Pack {
+const TWO_AND_TWO = [part('verse', { bars: { start: 0, end: 1 } }), part('chorus', { bars: { start: 2, end: 3 } })];
+
+/** Nothing but a tab. */
+export function tabPack(playOrder: Occurrence[] = TWO_AND_TWO, bars = 4): Pack {
   const song = chordSong({ playOrder });
   return {
     song: { ...song, files: { ...song.files, tab: 'tab.musicxml' } },
-    tab: new TextEncoder().encode(tabXml(4)),
+    tab: new TextEncoder().encode(tabXml(bars)),
     recording: null,
   };
 }

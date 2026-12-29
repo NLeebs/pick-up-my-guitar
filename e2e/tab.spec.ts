@@ -35,3 +35,34 @@ test('a song with only a tab plays through, and can go on after Finish', async (
   await play(page).click();
   await expect(page.getByRole('heading', { name: 'Which sections were rough?' })).toBeVisible({ timeout: 10_000 });
 });
+
+test('chords stay in place over a tab that scrolls', async ({ page }) => {
+  const long = part('verse', { chordPro: '[G]la la', bars: { start: 0, end: 59 } });
+  await addSong(page, tabPack([long, part('chorus', { bars: { start: 60, end: 61 } })], 62), 'Yes');
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await expect(play(page)).toBeEnabled();
+  await page.getByRole('button', { name: 'Chords', exact: true }).click();
+  const moved = await page.evaluate(() => {
+    let box = document.querySelector('.tab')!.parentElement!;
+    while (box.scrollHeight <= box.clientHeight) box = box.parentElement!;
+    const top = () => document.querySelector('.over')!.getBoundingClientRect().top;
+    const before = top();
+    box.scrollTop = 200;
+    return { scrolled: box.scrollTop, by: top() - before };
+  });
+  expect(moved).toEqual({ scrolled: 200, by: 0 });
+});
+
+test('Back one section first goes to the start of this one', async ({ page }) => {
+  await addSong(page, tabPack([part('verse', { bars: { start: 0, end: 0 } }), part('chorus', { bars: { start: 1, end: 7 } })], 8));
+  await page.getByRole('link', { name: 'Play along' }).click();
+  await play(page).click();
+  const title = (name: string) => page.getByRole('heading', { name, level: 1 });
+  await expect(title('Chorus')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: 'Back one section' }).click();
+  await page.waitForTimeout(300);
+  expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Chorus');
+  await page.getByRole('button', { name: 'Back one section' }).click();
+  await expect(title('Verse')).toBeVisible();
+});
