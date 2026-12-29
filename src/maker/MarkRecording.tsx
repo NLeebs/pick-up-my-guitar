@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { changeOccurrence, type Draft } from './draft';
 import { NumberInput, Step, type StepProps } from './fields';
-import { audioType, PROBLEMS } from './files';
+import { audioType } from '../pack/audio';
+import { PROBLEMS } from './files';
 import { formatTime } from './lesson';
 import { addMark, heardBarAt, recordingRanges } from './timing';
 

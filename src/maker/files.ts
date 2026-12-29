@@ -1,4 +1,5 @@
 import * as alphaTab from '@coderline/alphatab';
+import { audioType, CANNOT_PLAY } from '../pack/audio';
 import { playedBars, type PlayedBar } from '../tab/playedBars';
 import { guitarTracks } from './tabMaterial';
 
@@ -6,7 +7,7 @@ export const PROBLEMS = {
   notATab: "This file isn't a tab we can read. Use a Guitar Pro or MusicXML file.",
   noGuitar: 'This tab has no six-string guitar track.',
   locked: "This track is locked to its store's app. Use an unprotected MP3 or M4A.",
-  cannotPlay: "This browser can't play that file. Use an MP3 or M4A.",
+  cannotPlay: CANNOT_PLAY,
 } as const;
 
 export function kindOfFile(name: string): 'pack' | 'recording' | 'locked' | 'tab' {
@@ -46,11 +47,6 @@ function hasNotes(score: alphaTab.model.Score): boolean {
       staff.bars.some((bar) => bar.voices.some((voice) => voice.beats.some((beat) => beat.notes.length > 0))),
     ),
   );
-}
-
-export function audioType(name: string): string {
-  const kind = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
-  return { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' }[kind ?? ''] ?? '';
 }
 
 /** In milliseconds. Throws an error whose message can be shown when the browser can't play the file. */

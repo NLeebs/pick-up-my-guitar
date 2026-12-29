@@ -1,0 +1,154 @@
+import type { Section } from '../pack/schema';
+import { createStore, type Player } from './player';
+
+const OFFLINE = 'Lessons need an internet connection.';
+const UNAVAILABLE = "YouTube can't play this lesson.";
+const CHECK_MS = 100;
+
+/** The parts of YouTube's own player used here. */
+interface YouTubePlayer {
+  playVideo(): void;
+  pauseVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getCurrentTime(): number;
+  setPlaybackRate(rate: number): void;
+  getAvailablePlaybackRates(): number[];
+  destroy(): void;
+}
+interface YouTubeApi {
+  Player: new (
+    host: HTMLElement,
+    options: {
+      host: string;
+      videoId: string;
+      width: string;
+      height: string;
+      playerVars: Record<string, number>;
+      events: { onReady(): void; onStateChange(event: { data: number }): void; onError(): void };
+    },
+  ) => YouTubePlayer;
+}
+type YouTubeWindow = Window & { YT?: YouTubeApi; onYouTubeIframeAPIReady?: () => void };
+
+const ENDED = 0;
+const PLAYING = 1;
+const PAUSED = 2;
+
+let loading: Promise<YouTubeApi> | null = null;
+
+/** Only runs when a lesson is opened. Nothing else in the app contacts another site. */
+function loadYouTube(): Promise<YouTubeApi> {
+  loading ??= new Promise<YouTubeApi>((resolve, reject) => {
+    const page = window as YouTubeWindow;
+    page.onYouTubeIframeAPIReady = () => resolve(page.YT!);
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => {
+      script.remove();
+      reject(new Error(OFFLINE));
+    };
+    document.head.append(script);
+  }).catch((error: unknown) => {
+    // So it can be tried again once online.
+    loading = null;
+    throw error;
+  });
+  return loading;
+}
+
+export interface LessonPlayer extends Player {
+  /** The speed YouTube is really using, as a percentage. */
+  rate(): number;
+}
+
+/** Repeats a lesson in YouTube's own visible player. */
+export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; host: HTMLElement }): LessonPlayer {
+  const { lesson, host } = options;
+  const { startSec, endSec } = lesson;
+  const store = createStore();
+  /** Can only be told what to do once it is ready. */
+  let video: YouTubePlayer | null = null;
+  let created: YouTubePlayer | null = null;
+  let percent = 100;
+  let usedRate = 1;
+  let looping = true;
+  let destroyed = false;
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  function applySpeed() {
+    if (!video) return;
+    const wanted = percent / 100;
+    const rates = video.getAvailablePlaybackRates();
+    usedRate = rates.reduce((best, rate) => (Math.abs(rate - wanted) < Math.abs(best - wanted) ? rate : best), 1);
+    video.setPlaybackRate(usedRate);
+  }
+
+  function reachEnd() {
+    store.set({ loops: store.get().loops + 1 });
+    video?.seekTo(startSec, true);
+    if (looping) video?.playVideo();
+    else video?.pauseVideo();
+  }
+
+  function watch() {
+    if (!video || !store.get().playing) return;
+    const now = video.getCurrentTime();
+    store.set({ positionMs: now * 1000 });
+    if (endSec !== null && now >= endSec) reachEnd();
+  }
+
+  loadYouTube().then(
+    (youTube) => {
+      if (destroyed) return;
+      const place = document.createElement('div');
+      host.append(place);
+      created = new youTube.Player(place, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: lesson.videoId,
+        width: '100%',
+        height: '100%',
+        playerVars: { start: startSec, playsinline: 1, rel: 0 },
+        events: {
+          onReady() {
+            video = created;
+            applySpeed();
+            timer = setInterval(watch, CHECK_MS);
+            store.set({ ready: true, positionMs: startSec * 1000 });
+          },
+          onStateChange({ data }) {
+            // Others, such as loading, don't change whether it is meant to be playing.
+            if ([ENDED, PLAYING, PAUSED].includes(data)) store.set({ playing: data === PLAYING });
+            if (data === ENDED) reachEnd();
+          },
+          onError: () => store.set({ ready: false, playing: false, error: navigator.onLine ? UNAVAILABLE : OFFLINE }),
+        },
+      });
+    },
+    () => store.set({ error: OFFLINE }),
+  );
+
+  return {
+    getState: store.get,
+    subscribe: store.subscribe,
+    play: () => video?.playVideo(),
+    pause: () => video?.pauseVideo(),
+    seek: (ms) => video?.seekTo(ms / 1000, true),
+    setSpeed(next) {
+      percent = next;
+      applySpeed();
+    },
+    rate: () => usedRate * 100,
+    setLooping(on) {
+      looping = on;
+    },
+    setClick() {},
+    setCountIn() {},
+    resetLoops: () => store.set({ loops: 0 }),
+    destroy() {
+      destroyed = true;
+      clearInterval(timer);
+      created?.destroy();
+      host.replaceChildren();
+    },
+  };
+}
