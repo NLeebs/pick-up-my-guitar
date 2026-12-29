@@ -71,8 +71,10 @@ The spec leaves these open. Each is this plan's choice.
 
 **Files:** none in the repo.
 
-- [ ] **Step 1:** Make a clickable HTML mockup with made-up content, at 1180 × 820 and 820 × 1180: Today (with a session, and empty), the tuning check, section practice (tab, and chords), I forgot a part, play-along, library, song page, and backup.
-- [ ] **Step 2:** Send it to the owner. Tasks 2 to 8 don't depend on it and continue meanwhile. **Do not start Task 9 without approval.** Record requested changes under this task.
+- [x] **Step 1:** Make a clickable HTML mockup with made-up content, at 1180 × 820 and 820 × 1180: Today (with a session, and empty), the tuning check, section practice (tab, and chords), I forgot a part, play-along, library, song page, and backup.
+- [x] **Step 2:** Send it to the owner. Tasks 2 to 8 don't depend on it and continue meanwhile. **Do not start Task 9 without approval.** Record requested changes under this task.
+
+Approved 2026-12-29, with new colors, for the pack maker too. Exact shades: midnight violet `#201335` for actions, and for the border and text of secondary buttons; ivory `#fffded` for the background and every surface; dusty grape `#4f4789` for the cursor and for switches that are on; yellow `#fce762` and orange `#ffb17a` as accents. Text stays near-black. Today's song card sits on a light shade of the grape, `#dcdae7`.
 
 ### Task 2: Practice rules
 
