@@ -7,8 +7,8 @@ Song names only: no tabs, lyrics, recordings or packs are kept in this repo.
 
 | Pack | Song | Target time | Time taken | Added on the iPad | Cursor stayed with the music |
 |---|---|---|---|---|---|
-| Chords only | Test Song | About 5 minutes | Not reported yet | Yes | Doesn't apply |
-| Tab and recording | Dammit | About 15 minutes | Not reported yet | Yes | Yes |
+| Chords only | Test Song | About 5 minutes | About 5 minutes | Yes | Doesn't apply |
+| Tab and recording | Dammit | About 15 minutes | About 15 minutes | Yes | Yes |
 
 ## What got in the way
 
