@@ -149,7 +149,7 @@ function chordsIn(chordPro: string): string[] {
   return [...chordPro.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]!).filter((c) => isChord(c) && !NO_CHORD.test(c));
 }
 
-function difficultyOf(chordPro: string): number {
+export function chordDifficulty(chordPro: string): number {
   const different = [...new Set(chordsIn(chordPro))];
   if (different.length <= 3 && different.every((c) => OPEN_CHORDS.has(c))) return 1;
   return different.every((c) => EASY_CHORDS.has(c)) ? 2 : 3;
@@ -247,7 +247,7 @@ function toParts(blocks: Block[]): Part[] {
     let part: Part = { name, kind, difficulty: UNKNOWN_DIFFICULTY };
     if (sounding > 0) {
       const chordPro = lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
-      part = { ...part, difficulty: difficultyOf(chordPro), chordPro, lengthBars: sounding * 2 };
+      part = { ...part, difficulty: chordDifficulty(chordPro), chordPro, lengthBars: sounding * 2 };
     } else {
       // "[Chorus]" on its own means: play the chorus again.
       part = parts.findLast((p) => p.chordPro && p.name.toLowerCase() === name.toLowerCase()) ?? part;

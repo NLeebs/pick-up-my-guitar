@@ -1,0 +1,16 @@
+.tab-view { position: relative; background: #fff; color: #1c2530; }
+.tab-view .tab-bar { position: absolute; pointer-events: none; z-index: 2; }
+.tab-view .tab-bar strong { position: absolute; left: 4px; line-height: 22px; font-size: 15px; color: #17614a; white-space: nowrap; }
+.tab-view .tab-bar button {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  min-height: 0;
+}
+.tab-view .tab-bar button:hover:not(:disabled) { background: rgb(23 97 74 / 0.12); }
+.tab-view .tab-bar button:focus-visible { outline-offset: -3px; }

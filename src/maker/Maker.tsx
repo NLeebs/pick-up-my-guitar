@@ -5,11 +5,13 @@ import { openDraftStore, type DraftStore } from './draftStore';
 import { Step } from './fields';
 import { kindOfFile, loadTab, PROBLEMS, recordingLength } from './files';
 import './maker.css';
+import { MarkRecording } from './MarkRecording';
 import { checkDraft, exportPack, openPack } from './packDraft';
 import { SectionList } from './SectionList';
 import { SongDetails } from './SongDetails';
 import { Export, ExportButton, Sound, Timing, type ExportState } from './SoundAndExport';
 import { markersIn, readTab } from './tabMaterial';
+import { TabParts, TrackPicker } from './TabParts';
 
 const SAVED = 'Saved in this browser';
 const FULL = 'This browser is out of space. Export now to keep your work.';
@@ -225,15 +227,16 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
       {/* A new song or pack starts every step afresh. */}
       <div className="page" key={draft.id}>
         <main>
-          <AddMaterial {...step} problems={problems} barCount={tab?.score.masterBars.length ?? 0} onFiles={(files) => void readFiles(files)} />
+          <AddMaterial {...step} problems={problems} barCount={tab?.score.masterBars.length ?? 0} onFiles={(files) => void readFiles(files)}>
+            {tab && <TrackPicker {...step} tab={tab} />}
+          </AddMaterial>
           <Step number={2} title="Check the draft">
             <SongDetails {...step} />
+            {tab && <TabParts {...step} tab={tab} />}
             <SectionList {...step} />
           </Step>
           <Timing {...step} />
-          <Step number={4} title="Mark the recording" note="Optional">
-            <p className="soft">No recording added. You can skip this, and add one later.</p>
-          </Step>
+          <MarkRecording {...step} barCount={tab?.played.length ?? 0} />
           <Sound {...step} />
           <Export {...exporting} />
         </main>

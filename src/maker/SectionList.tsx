@@ -172,7 +172,7 @@ function Occurrence({ draft, onChange, occurrence, index }: StepProps & { occurr
   const label = times.length > 1 ? `${section.name}, time ${times.indexOf(occurrence) + 1}` : section.name;
   const about = [
     bars && (bars.start === bars.end ? `Bar ${bars.start + 1}` : `Bars ${bars.start + 1} to ${bars.end + 1}`),
-    chordPro?.replace(/\s*\n\s*/g, ' / ') || 'No chords',
+    chordPro?.replace(/\s*\n\s*/g, ' / ') || (!bars && 'No chords'),
   ];
 
   /** Chords pasted above the words become ChordPro when the box is left. */

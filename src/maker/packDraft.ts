@@ -21,7 +21,14 @@ export function checkDraft(draft: Draft): { missing: string[]; warnings: string[
     if (draft.marks.length < 2) {
       warnings.push('Mark at least two bars so the tab can follow the recording.');
     } else {
-      const last = draft.marks.reduce((a, b) => (b.heardBar > a.heardBar ? b : a));
+      const marks = [...draft.marks].sort((a, b) => a.heardBar - b.heardBar);
+      const wrong = marks.findIndex((mark, i) => i > 0 && mark.ms <= marks[i - 1]!.ms);
+      if (wrong > 0) {
+        warnings.push(
+          `Bar ${marks[wrong]!.heardBar} is marked before bar ${marks[wrong - 1]!.heardBar}. Move or remove one of them.`,
+        );
+      }
+      const last = marks.at(-1)!;
       const lastBar = Math.max(...draft.playOrder.map((o) => (o.heard ? o.heard.end + 1 : 0)));
       if (last.heardBar < lastBar && draft.recording.durationMs - last.ms > 30_000) {
         warnings.push(`Bars after ${last.heardBar} are estimated. Mark one near the end to be sure.`);

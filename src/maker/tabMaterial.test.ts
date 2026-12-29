@@ -1,7 +1,7 @@
 import * as alphaTab from '@coderline/alphatab';
 import { expect, test } from 'vitest';
-import { addMaterial, emptyDraft, renameSection, setTab } from './draft';
-import { guitarTracks, markersIn, markersOf, readTab } from './tabMaterial';
+import { addMaterial, changeSection, emptyDraft, renameSection, setTab, type Draft } from './draft';
+import { addStart, guitarTracks, markersIn, markersOf, readTab, removeStart, rereadTab } from './tabMaterial';
 
 const load = (tex: string) => alphaTab.importer.ScoreLoader.loadAlphaTex(tex);
 /** A made-up song: one guitar track, with the bars given. */
@@ -105,4 +105,59 @@ test('markers follow a renamed part, and reading again keeps its id and chords',
 test('parts added by hand without bars are not markers', () => {
   const draft = addMaterial(emptyDraft(), { parts: [{ name: 'Verse', kind: 'chords', difficulty: 1, chordPro: '[C]la' }] });
   expect(markersOf(draft)).toEqual([]);
+});
+
+const FOUR_BARS = '3.3.4 3.3.4 3.3.4 3.3.4 | 3.3.1 | :16 ' + '3.3 '.repeat(16) + '| 3.3.1';
+const added = (score: alphaTab.model.Score): Draft =>
+  setTab(emptyDraft(), { name: 'a.gp', bytes: Uint8Array.of(1), trackIndex: 0 }, read(score));
+const summary = (draft: Draft) =>
+  draft.playOrder.map((o) => `${draft.sections.find((s) => s.id === o.sectionId)!.name} ${o.bars?.start}-${o.bars?.end}`);
+
+test('starting a part in a song without markers leaves the rest as the Start', () => {
+  const score = song(FOUR_BARS);
+  let draft = addStart(added(score), score, 2, 'Solo');
+  expect(summary(draft)).toEqual(['Start 0-1', 'Solo 2-3']);
+  draft = addStart(draft, score, 1, 'Verse');
+  expect(summary(draft)).toEqual(['Start 0-0', 'Verse 1-1', 'Solo 2-3']);
+  expect(summary(removeStart(draft, score, 2))).toEqual(['Start 0-0', 'Verse 1-3']);
+});
+
+test('starting a part keeps marks, chords, chosen details and ids', () => {
+  const score = song(FOUR_BARS);
+  let draft = renameSection(added(score), 'whole-song', 'Verse');
+  draft = addMaterial(draft, { parts: [{ name: 'Verse', kind: 'chords', difficulty: 1, chordPro: '[C]la' }] });
+  draft = { ...changeSection(draft, 'whole-song', { notes: 'Slowly', kind: 'solo' }), marks: [{ heardBar: 1, ms: 2000 }] };
+  const next = addStart(draft, score, 2, 'Chorus');
+  expect(next.marks).toEqual(draft.marks);
+  expect(next.sections[0]).toMatchObject({ id: 'whole-song', name: 'Verse', notes: 'Slowly', kind: 'solo' });
+  expect(next.playOrder[0]).toMatchObject({ chordPro: '[C]la', bars: { start: 0, end: 1 } });
+});
+
+test('an estimate follows the bars a part now has, and a chosen difficulty stays', () => {
+  const score = song('\\section "Verse" ' + FOUR_BARS);
+  const draft = added(score);
+  expect(draft.sections[0]!.difficulty).toBe(2);
+  expect(addStart(draft, score, 2, 'Solo').sections.map((s) => s.difficulty)).toEqual([1, 3]);
+  const chosen = changeSection(draft, 'verse', { difficulty: 5, difficultyEstimated: false });
+  expect(addStart(chosen, score, 2, 'Solo').sections[0]!.difficulty).toBe(5);
+});
+
+test('an estimate still counts the chords a part has', () => {
+  const score = song('\\section "Verse" 3.3.1 | 3.3.1');
+  const draft = addMaterial(added(score), { parts: [{ name: 'Verse', kind: 'chords', difficulty: 3, chordPro: '[Bm7]la' }] });
+  expect(rereadTab(draft, score)).toEqual(draft);
+});
+
+test('another guitar track brings its own tuning, kind and difficulty, but not over what was chosen', () => {
+  const track = (name: string, low: string, bar: string) =>
+    `\\track "${name}"\n\\staff {tabs}\n\\tuning (E4 B3 G3 D3 A2 ${low})\n${bar}`;
+  const score = load(`.\n${track('A', 'E2', '3.3.1')}\n${track('B', 'D2', '(3.3 3.2 3.1).8 '.repeat(8))}`);
+  const draft = added(score);
+  expect(rereadTab(draft, score, { trackIndex: 1 })).toMatchObject({
+    tab: { trackIndex: 1 },
+    tuning: { name: 'Drop D' },
+    sections: [{ id: 'whole-song', kind: 'chords', difficulty: 3 }],
+  });
+  const own = { ...changeSection(draft, 'whole-song', { kind: 'solo' }), tuning: { name: 'X', strings: ['C2', 'G2', 'C3', 'G3', 'C4', 'E4'] } };
+  expect(rereadTab(own, score, { trackIndex: 1 })).toMatchObject({ tuning: { name: 'X' }, sections: [{ kind: 'solo' }] });
 });

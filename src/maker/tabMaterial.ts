@@ -2,8 +2,8 @@ import * as alphaTab from '@coderline/alphatab';
 import type { Section } from '../pack/schema';
 import { playedBars } from '../tab/playedBars';
 import { tuningOf } from '../tab/tuning';
-import { kindFromName } from './chordText';
-import type { Draft, Material } from './draft';
+import { chordDifficulty, kindFromName } from './chordText';
+import { addMaterial, type Draft, type Material } from './draft';
 
 /** Where a part starts: a written bar, counted from 0. */
 export interface Marker {
@@ -134,4 +134,56 @@ function difficultyOf(loads: BarLoad[]): number {
   const perSecond = total(loads, 'beats') / total(loads, 'seconds');
   const level = [2, 4, 6, 9].findIndex((limit) => perSecond < limit);
   return level === -1 ? 5 : level + 1;
+}
+
+/**
+ * Reads the draft's tab again after the owner changes its parts or picks another track.
+ * What we worked out from the tab is worked out again. What the owner chose stays.
+ */
+export function rereadTab(
+  draft: Draft,
+  score: alphaTab.model.Score,
+  change: { trackIndex?: number; markers?: Marker[] } = {},
+): Draft {
+  if (!draft.tab) return draft;
+  const trackIndex = change.trackIndex ?? draft.tab.trackIndex;
+  const before = readTab(score, draft.tab.trackIndex, markersOf(draft));
+  const after = readTab(score, trackIndex, change.markers ?? markersOf(draft));
+  const partNamed = (material: Material, name: string) =>
+    material.parts.find((part) => part.name.toLowerCase() === name.toLowerCase());
+
+  const sections = draft.sections.map((section) => {
+    const old = partNamed(before, section.name);
+    if (!old) return section;
+    const chords = draft.playOrder.flatMap((o) => (o.sectionId === section.id && o.chordPro ? [o.chordPro] : []));
+    return {
+      ...section,
+      kind: section.kind === old.kind ? (partNamed(after, section.name)?.kind ?? section.kind) : section.kind,
+      // Reading the tab raises this again to fit the bars the part has now.
+      difficulty: section.difficultyEstimated ? Math.max(1, ...chords.map(chordDifficulty)) : section.difficulty,
+    };
+  });
+  const sameTuning = draft.tuning?.strings.join(' ') === before.tuning?.strings.join(' ');
+  return addMaterial(
+    {
+      ...draft,
+      sections,
+      tab: { ...draft.tab, trackIndex },
+      tuning: sameTuning ? (after.tuning ?? null) : draft.tuning,
+      capo: draft.capo === (before.capo ?? 0) ? (after.capo ?? 0) : draft.capo,
+    },
+    { parts: after.parts },
+  );
+}
+
+/** Starts a part at a written bar. */
+export function addStart(draft: Draft, score: alphaTab.model.Score, bar: number, name: string): Draft {
+  // Once a song has named parts, what comes before the first is the start of it, not the whole song.
+  const markers = markersOf(draft).filter((marker) => marker.bar !== bar && marker.name !== WHOLE_SONG);
+  return rereadTab(draft, score, { markers: [...markers, { bar, name }] });
+}
+
+/** Joins a part onto the one before it. */
+export function removeStart(draft: Draft, score: alphaTab.model.Score, bar: number): Draft {
+  return rereadTab(draft, score, { markers: markersOf(draft).filter((marker) => marker.bar !== bar) });
 }

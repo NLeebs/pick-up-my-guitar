@@ -111,6 +111,20 @@ body:has(.maker) {
   .chords { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--soft); font: 14px ui-monospace, Consolas, monospace; }
   .edit { padding: 8px 0; }
 
+  .track-picker { max-width: 340px; margin-top: 10px; }
+  .tab-box { max-height: 440px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .start-form { align-items: end; background: var(--go-soft); border-radius: 8px; padding: 12px; margin: 8px 0; }
+
+  kbd { font: inherit; font-weight: 700; border: 1px solid var(--field); border-radius: 4px; padding: 0 6px; }
+  .player { margin: 12px 0; }
+  .seek { position: relative; }
+  .seek input { padding: 0; border: 0; min-height: 24px; margin: 0; display: block; accent-color: var(--go); }
+  .seek i { position: absolute; top: 24px; width: 2px; height: 8px; background: var(--ink); }
+  .time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .now { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .marking { align-items: end; }
+  .marking label { width: 200px; }
+
   .side { position: sticky; top: 16px; background: var(--sheet); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
   .side ul { margin: 6px 0 16px; padding: 0; list-style: none; }
   .side li { padding: 4px 0; border-bottom: 1px solid var(--line); }

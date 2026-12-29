@@ -210,3 +210,10 @@ test('a file that is not a pack, or whose tab cannot be read, is refused', () =>
 
 test('files keep the type they came with', () =>
   expect(packedName('recording', open(fullPack()).recording!.name)).toBe('recording.m4a'));
+
+test('warns when a later bar is marked before an earlier one', () => {
+  const draft = open(fullPack());
+  expect(checkDraft({ ...draft, marks: [...draft.marks, { heardBar: 9, ms: 9000 }] }).warnings).toEqual([
+    'Bar 9 is marked before bar 5. Move or remove one of them.',
+  ]);
+});
