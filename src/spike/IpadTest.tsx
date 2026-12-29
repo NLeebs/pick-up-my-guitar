@@ -398,8 +398,9 @@ function Practice({ pack }: { pack: Pack }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [metronome, setMetronome] = useState(false);
-  // alphaTab's full volume, 1, is a click about 29 dB quieter than the tab's own notes. Above 20 it distorts.
-  const [clickVolume, setClickVolume] = useState(15);
+  // alphaTab's full volume, 1, is a click about 29 dB quieter than the tab's own notes.
+  // On the iPad 20 was still a little low. Above about 20 the first beat of each bar clips, which only makes it harsher.
+  const [clickVolume, setClickVolume] = useState(25);
   const [source, setSource] = useState<'recording' | 'tab'>(pack.recording ? 'recording' : 'tab');
   const [loop, setLoop] = useState(false);
   const [from, setFrom] = useState(1);
@@ -504,7 +505,7 @@ function Practice({ pack }: { pack: Pack }) {
           <input
             type="range"
             min={1}
-            max={20}
+            max={40}
             value={clickVolume}
             onChange={(e) => setClickVolume(e.target.valueAsNumber)}
           />
