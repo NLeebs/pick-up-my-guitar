@@ -115,6 +115,9 @@ interface Material {
 }
 emptyDraft(): Draft
 addMaterial(draft: Draft, material: Material): Draft
+setTab(draft: Draft, tab: Draft['tab'], material: Material): Draft   // a new tab file
+renameSection(draft: Draft, id: string, name: string): Draft
+mergeSections(draft: Draft, fromId: string, intoId: string): Draft
 learningOrderOf(draft: Draft): string[]
 readChordText(text: string): Material & { notices: string[] }
 ```
@@ -136,7 +139,9 @@ readChordText(text: string): Material & { notices: string[] }
   - Parts with the same name, ignoring case, become one section with several occurrences. A shared section takes the highest difficulty of its parts.
   - Section ids are slugs of the name (`verse`, `verse-2` when taken) and never change after creation.
   - Adding chords to a draft that has a tab: walking forward, each part joins the next occurrence with the same name that has no chords; a part with no match goes in after the last one joined. The same rule applies the other way round.
-  - Adding a second tab replaces the first: old bars, `heard` and marks are cleared, occurrences left with nothing are dropped, and sections with matching names keep their ids. Pasting text again replaces the old chords the same way.
+  - Material with bars replaces all old bars and `heard`; material with chords replaces all old chords. Occurrences left with nothing are dropped, sections with matching names keep their ids, and a section with no occurrences left stays only if it has notes or a lesson. Bar marks are kept.
+  - `setTab` does the same and also clears the bar marks, because they belong to the old tab.
+  - `renameSection` keeps the id, history and occurrences. Renaming to a name already in use merges the two. `mergeSections` keeps the `into` section's id and details, and moves the other's occurrences to it in place.
   - `learningOrderOf`: easiest first, ties in song order; a hand-made order is kept, gains new sections at the end and loses removed ones.
 - [ ] **Step 3:** Run `npm test`. Expected: the new tests fail because the modules don't exist.
 - [ ] **Step 4: Implement both.** Chord pattern: `/^\(?[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\+|°|ø)?\d*(?:(?:maj|sus|add|no|[#b+-])\d+)*(?:\/[A-G][#b]?)?\)?$/`. A line is a chord line when every word is a chord or a filler and at least one is a chord. Draft functions return a new draft and never change the one given.
@@ -153,7 +158,8 @@ readChordText(text: string): Material & { notices: string[] }
 
 ```ts
 interface Marker { bar: number; name: string }            // written bar, 0-based
-markersIn(score): Marker[]
+markersIn(score): Marker[]                                // from the file, used once when the tab is added
+markersOf(draft: Draft): Marker[]                         // from the draft, used for every later edit
 guitarTracks(score): { index: number; name: string }[]    // six strings, not percussion
 readTab(score, trackIndex: number, markers: Marker[]): Material
 ```
@@ -167,6 +173,7 @@ readTab(score, trackIndex: number, markers: Marker[]): Material
   - Kind: `solo` when the name contains `solo` or `lead`; `chords` when more than half the sounding beats have three or more notes; otherwise `riff`.
   - Difficulty from sounding beats per second at full tempo: under 2 is 1, under 4 is 2, under 6 is 3, under 9 is 4, otherwise 5. Tied and rest beats don't count.
   - `guitarTracks` leaves out bass and drums.
+  - `markersOf` after `readTab` and `addMaterial` gives back the markers used, and gives the new name after `renameSection`. Reading the tab again with them changes nothing in the draft.
 - [ ] **Step 2:** Run the file's tests. Expected: fail, module missing.
 - [ ] **Step 3: Implement.** Walk `playedBars(score)`; start a part at a bar with a marker, or when the next bar's index isn't higher than the last. After a jump back, the part takes the name of the marker region the bar is written in.
 - [ ] **Step 4:** Run `npm test` and `npm run typecheck`. Expected: pass. Commit: `feat: draft a song from a tab`.
@@ -270,7 +277,7 @@ openPack(bytes: Uint8Array, playedOf: (tab: Uint8Array) => PlayedBar[]): { ok: t
 **Interfaces:**
 - Produces: `TabView({ score, trackIndex, onBarClick }: { score: alphaTab.model.Score; trackIndex: number; onBarClick?(bar: number): void })`, reusable by Plan 3.
 
-- [ ] **Step 1: Tab parts.** Choose the guitar track when there are several; the first guitar is preselected. Clicking a bar starts a part there and asks for its name; clicking a named one lets the owner rename or remove it. Each change goes through `readTab` with the new markers, so ids and typed details survive.
+- [ ] **Step 1: Tab parts.** Choose the guitar track when there are several; the first guitar is preselected. Clicking a bar starts a part there and asks for its name; clicking a named one lets the owner rename or remove it. Renaming uses `renameSection`. Adding or removing a start edits `markersOf(draft)`, then `readTab` and `addMaterial`, so ids, typed details and bar marks survive.
 - [ ] **Step 2: Mark the recording.** Play, pause, back 5 seconds, 75% speed. With a tab: a `next bar to mark` number that moves on by 4 after each mark, starting at 1. Without a tab: the next part's name. The **M** key or a button marks, but M types normally inside a text field. Undo, and a list where a mark can be nudged by 50 ms or removed. While playing, show the current bar and part from `heardBarAt`, so a bad mark is easy to see.
 - [ ] **Step 3:** A recording the browser can't play is refused with `This browser can't play that file. Use an MP3 or M4A.`
 - [ ] **Step 4: Check in a real browser** against the built site with a made-up tab with a repeat and a made-up recording: name three parts, mark bars, export, then open the pack in the test page's Blocks B and C. Expected: at 60% speed the cursor changes bars within 100 ms of the recording's true bar times; the pack reopens in the maker with the same marks; also works with the server stopped.
