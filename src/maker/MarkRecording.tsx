@@ -168,6 +168,7 @@ function Marking({ draft, onChange, barCount }: StepProps & { barCount: number }
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
+        onSeeked={(e) => setNowMs(e.currentTarget.currentTime * 1000)}
         onLoadedMetadata={(e) => {
           e.currentTarget.playbackRate = slow ? 0.75 : 1;
         }}
