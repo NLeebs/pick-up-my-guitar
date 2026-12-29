@@ -1,11 +1,9 @@
 import type { Section } from '../pack/schema';
+import { isChord, NO_CHORD } from '../song/chordPro';
 import { UNKNOWN_DIFFICULTY, type Material } from './draft';
 
 type Part = Material['parts'][number];
 
-const CHORD =
-  /^\(?[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\+|°|ø)?\d*(?:(?:maj|sus|add|no|[#b+-])\d+)*(?:\/[A-G][#b]?)?\)?$/;
-const NO_CHORD = /^N\.?C\.?$/i;
 const FILLER = /^(?:[|%:\-]+|\(?x\d+\)?|\(?\d+x\)?)$/i;
 const REPEAT = /^\(?(?:x\d+|\d+x)\)?$/i;
 
@@ -20,7 +18,6 @@ const EASY_CHORDS = new Set([
   ...'A7 B7 C7 D7 E7 G7 Cadd9 Dsus2 Dsus4 Asus2 Asus4 Em7 Am7 Fmaj7'.split(' '),
 ]);
 
-const isChord = (word: string) => CHORD.test(word) || NO_CHORD.test(word);
 const bare = (chord: string) => chord.replace(/^\(|\)$/g, '');
 
 interface Word {
