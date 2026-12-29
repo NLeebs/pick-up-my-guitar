@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { packedName, readPack, writePack, type Pack } from '../pack/packFile';
 import { SCHEMA_VERSION, type Song, type SyncPoint } from '../pack/schema';
 import { requestPersistence } from '../storage/persistence';
+import { openDatabase, type PracticeDatabase } from '../storage/database';
 import { openSongStore, type SongStore, type SongSummary } from '../storage/songStore';
 import { markingWarning, playedBars, syncPointFor, type PlayedBar } from '../tab/playedBars';
 
@@ -62,14 +63,15 @@ export default function IpadTest() {
 
   useEffect(() => {
     playThroughSilentSwitch();
-    let current: SongStore | null = null;
+    let current: PracticeDatabase | null = null;
     let cancelled = false;
-    openSongStore().then(
+    openDatabase().then(
       async (opening) => {
         if (cancelled) return opening.close();
         current = opening;
-        setStore(opening);
-        setSongs(await opening.list());
+        const songStore = openSongStore(opening);
+        setStore(songStore);
+        setSongs(await songStore.list());
       },
       (e) => setError(describe(e)),
     );
