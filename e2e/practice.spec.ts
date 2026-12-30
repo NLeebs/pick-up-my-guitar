@@ -123,3 +123,15 @@ test('a recording can be played when the section also has a lesson', async ({ pa
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('img', { name: '1 of 4 loops' })).toBeVisible({ timeout: 10_000 });
 });
+
+test('a lesson left at full speed does not raise the speed of the section', async ({ page }) => {
+  await page.route('https://www.youtube.com/**', (route) => route.abort());
+  const { sections } = chordSong();
+  await addSong(page, chordSong({ sections: [{ ...sections[0]!, lesson }, sections[1]!] }));
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await page.getByRole('button', { name: 'Lesson', exact: true }).click();
+  await page.getByRole('button', { name: 'Not yet' }).click();
+  await expect(page.getByText('Not yet. Staying at 60%.')).toBeVisible();
+  await page.getByRole('button', { name: 'Chords', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Speed' }).getByRole('status')).toHaveText('60%');
+});

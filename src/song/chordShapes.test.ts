@@ -64,6 +64,8 @@ test('other spellings give the same shape', () => {
   expect(frets('Cmin')).toBe(frets('Cm'));
   expect(frets('Dsus')).toBe(frets('Dsus4'));
   expect(frets('(G)')).toBe(frets('G'));
+  expect(frets('G(add9)')).toBe(frets('Gadd9'));
+  expect([frets('CMaj7'), frets('Cmi7')]).toEqual([frets('Cmaj7'), frets('Cm7')]);
 });
 
 test('knows common chords with another bass note, and no others', () => {

@@ -18,7 +18,11 @@ const EASY_CHORDS = new Set([
   ...'A7 B7 C7 D7 E7 G7 Cadd9 Dsus2 Dsus4 Asus2 Asus4 Em7 Am7 Fmaj7'.split(' '),
 ]);
 
-const bare = (chord: string) => chord.replace(/^\(|\)$/g, '');
+/** Without brackets around it, or around it and its neighbours. Those of "G(add9)" stay. */
+function bare(chord: string): string {
+  const inside = chord.replace(/^\(/, '');
+  return inside.split(')').length > inside.split('(').length ? inside.replace(/\)$/, '') : inside;
+}
 
 interface Word {
   text: string;

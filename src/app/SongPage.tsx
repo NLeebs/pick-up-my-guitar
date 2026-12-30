@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Song } from '../pack/schema';
-import { setState, workingSpeed, type Progress, type SectionState } from '../practice/progress';
+import { RUSTY_SPEED, setState, workingSpeed, type Progress, type SectionState } from '../practice/progress';
 import { canPlayAlong } from '../practice/queue';
 import { chordNames } from '../song/chordPro';
 import { materialOf } from '../song/material';
@@ -15,18 +15,19 @@ export function songChords(song: Song): string[] {
 }
 
 export function AskPlayed({ song }: { song: Song }) {
-  const { updateRecord, updateSettings } = useSongs();
+  const { songs, updateRecord, updateSettings } = useSongs();
   async function answer(playedBefore: boolean) {
     if (!(await updateRecord(song.id, () => startRecord(song, playedBefore)))) return;
     // The first song is the one to learn, until another is chosen.
-    await updateSettings((s) => ({ ...s, focusSongId: s.focusSongId ?? song.id }));
+    // A restored backup can name one that isn't on this iPad.
+    await updateSettings((s) => (songs.some(({ id }) => id === s.focusSongId) ? s : { ...s, focusSongId: song.id }));
   }
   return (
     <>
       <Header title={song.title} note={song.artist ?? undefined} back={href('library')} />
       <div className="body middle">
         <h2 className="huge">Have you played this before?</h2>
-        <p>Yes marks every section rusty and starts it at 80% speed. No starts it as new, at 60%. You can change single sections later.</p>
+        <p>Yes marks every section rusty and starts it at {RUSTY_SPEED}% speed. No starts it as new, at 60%. You can change single sections later.</p>
         <div className="two">
           <button type="button" className="main" onClick={() => void answer(true)}>
             Yes

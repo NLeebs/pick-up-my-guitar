@@ -114,3 +114,47 @@ test('going back during the count-in starts from there', async ({ page }) => {
   await page.waitForTimeout(500);
   expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Verse');
 });
+
+test('the count-in for the tab sound is as fast as the music, which follows the recording', async ({ page }) => {
+  // The tab says one second a bar, and the recording takes two.
+  await addSong(page, recordedTabPack(2000), 'Yes');
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  const speed = page.getByRole('group', { name: 'Speed' });
+  while ((await speed.getByRole('status').textContent()) !== '100%') await speed.getByRole('button', { name: 'Faster' }).click();
+  await page.getByRole('button', { name: 'Tab sound' }).click();
+  await expect(play(page)).toBeEnabled();
+  // Inside the page, so a slow test runner doesn't change what is measured.
+  const times = await page.evaluate(async () => {
+    const button = document.querySelector<HTMLElement>('button.play')!;
+    const until = async (done: () => boolean) => {
+      while (!done()) await new Promise(requestAnimationFrame);
+      return performance.now();
+    };
+    button.click();
+    const counting = await until(() => button.textContent === 'Counting in');
+    const playing = await until(() => button.textContent === 'Pause');
+    const looped = await until(() => document.querySelector('.dots i.on') !== null);
+    return { countIn: playing - counting, twoBars: looped - playing };
+  });
+  expect(times.twoBars).toBeGreaterThan(3000);
+  expect(times.countIn).toBeGreaterThan(1500);
+  expect(times.countIn).toBeLessThan(2800);
+});
+
+test('a marked recording still plays and pauses when the tab sounds cannot load', async ({ page }) => {
+  let refuse = () => {};
+  const held = new Promise<void>((resolve) => (refuse = resolve));
+  await page.route('**/default.sf3', async (route) => {
+    await held;
+    await route.abort();
+  });
+  await addSong(page, recordedTabPack(), 'Yes');
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await play(page).click();
+  const pause = page.getByRole('button', { name: 'Pause' });
+  await expect(pause).toBeVisible();
+  refuse();
+  await expect(page.getByText(/^The tab sound and metronome couldn't load/)).toBeVisible();
+  await pause.click();
+  await expect(play(page)).toBeEnabled();
+});

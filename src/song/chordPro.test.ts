@@ -43,3 +43,12 @@ test('a broken line with a long run of spaces does not freeze the page', () => {
   readChordText(line);
   expect(performance.now() - from).toBeLessThan(100);
 });
+
+test.each(['B♭', 'F♯m', 'CΔ', 'CΔ7', 'A7sus', 'C6/9', 'G(add9)', 'C7(#9)', 'Cm(maj7)', 'CMaj7', 'Ami7', 'A-', 'Bo', 'C7alt', 'B♭/D'])(
+  '%s is named as a chord',
+  (chord) => expect(chordNames(`[${chord}]la`)).toEqual([chord]),
+);
+
+test.each(['Chorus', 'Bridge', 'Coda', 'Ending', 'Fill', 'Break', 'A part', 'x2'])('%s is not', (word) => {
+  expect(chordNames(`[${word}]la`)).toEqual([]);
+});

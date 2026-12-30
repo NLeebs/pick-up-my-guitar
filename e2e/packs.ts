@@ -98,12 +98,12 @@ export function silence(seconds: number): Uint8Array {
 }
 
 /** A tab with a recording that is marked well enough to follow. */
-export function recordedTabPack(): Pack {
+export function recordedTabPack(barMs = 1000): Pack {
   const pack = tabPack();
-  const syncPoints = [0, 3].map((barIndex) => ({ barIndex, barPosition: 0, barOccurence: 0, millisecondOffset: barIndex * 1000 }));
+  const syncPoints = [0, 3].map((barIndex) => ({ barIndex, barPosition: 0, barOccurence: 0, millisecondOffset: barIndex * barMs }));
   return {
     ...pack,
     song: { ...pack.song, syncPoints, files: { ...pack.song.files, recording: 'recording.wav' } },
-    recording: silence(4),
+    recording: silence((4 * barMs) / 1000),
   };
 }

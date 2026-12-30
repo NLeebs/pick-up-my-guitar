@@ -44,7 +44,7 @@ const A_SHAPES: Record<string, string> = {
 };
 
 const QUALITIES: Record<string, string> = {
-  maj: '', M: '', min: 'm', '-': 'm', min7: 'm7', '-7': 'm7', M7: 'maj7', ma7: 'maj7', 'Δ': 'maj7', 'Δ7': 'maj7',
+  maj: '', Maj: '', ma: '', M: '', min: 'm', Min: 'm', mi: 'm', '-': 'm', min7: 'm7', Min7: 'm7', mi7: 'm7', '-7': 'm7', M7: 'maj7', Maj7: 'maj7', ma7: 'maj7', 'Δ': 'maj7', 'Δ7': 'maj7',
   sus: 'sus4', '°': 'dim', o: 'dim', 'ø': 'm7b5', 'ø7': 'm7b5', min7b5: 'm7b5', maj6: '6', add2: 'add9',
 };
 
@@ -58,7 +58,9 @@ function readName(name: string): ChordName | null {
   const plain = name.trim().replace(/^\((.*)\)$/, '$1').replaceAll('♯', '#').replaceAll('♭', 'b');
   const match = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(plain);
   if (!match) return null;
-  const quality = QUALITIES[match[2]!] ?? match[2]!;
+  // "G(add9)" is the same as "Gadd9".
+  const written = match[2]!.replace(/[()]/g, '');
+  const quality = QUALITIES[written] ?? written;
   return { root: pitchOf(match[1]!), quality, bass: match[3] ? pitchOf(match[3]) : null };
 }
 

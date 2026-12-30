@@ -40,22 +40,34 @@ let loading: Promise<YouTubeApi> | null = null;
 
 /** Only runs when a lesson is opened. Nothing else in the app contacts another site. */
 function loadYouTube(): Promise<YouTubeApi> {
-  loading ??= new Promise<YouTubeApi>((resolve, reject) => {
+  if (loading) return loading;
+  const attempt = new Promise<YouTubeApi>((resolve, reject) => {
     const page = window as YouTubeWindow;
-    page.onYouTubeIframeAPIReady = () => resolve(page.YT!);
+    // Left by an attempt that stopped halfway, it would keep YouTube's script from loading the rest.
+    page.YT = undefined;
+    // The script loads a second one, and nothing says so when that fails. The next lesson then tries again.
+    const giveUp = setTimeout(() => {
+      if (loading === attempt) loading = null;
+    }, LOAD_MS);
+    page.onYouTubeIframeAPIReady = () => {
+      clearTimeout(giveUp);
+      resolve(page.YT!);
+    };
     const script = document.createElement('script');
     script.src = 'https://www.youtube.com/iframe_api';
     script.onerror = () => {
+      clearTimeout(giveUp);
       script.remove();
       reject(new Error(OFFLINE));
     };
     document.head.append(script);
   }).catch((error: unknown) => {
     // So it can be tried again once online.
-    loading = null;
+    if (loading === attempt) loading = null;
     throw error;
   });
-  return loading;
+  loading = attempt;
+  return attempt;
 }
 
 /** Repeats a lesson in YouTube's own visible player. */

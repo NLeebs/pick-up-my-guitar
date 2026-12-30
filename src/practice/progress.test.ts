@@ -7,9 +7,9 @@ const at = (changes: Partial<Progress>): Progress => ({ ...startProgress('new'),
 const rateAll = (start: Progress, ratings: Rating[]) =>
   ratings.reduce((p, rating) => rate(p, rating, { speed: workingSpeed(p), today }), start);
 
-test('starts new sections at 60%, rusty ones at 80% and solid ones at full speed', () => {
+test('starts new sections at 60%, rusty ones at 70% and solid ones at full speed', () => {
   expect(workingSpeed(startProgress('new'))).toBe(60);
-  expect(workingSpeed(startProgress('rusty'))).toBe(80);
+  expect(workingSpeed(startProgress('rusty'))).toBe(70);
   expect(workingSpeed(at({ state: 'solid' }))).toBe(100);
 });
 
@@ -98,7 +98,7 @@ describe('reviews', () => {
 
   test.each([['nearly', today], ['not-yet', today], ['nearly', tomorrow]] as const)('%s makes it rusty (due %s)', (rating, due) => {
     const p = rate({ ...solid, due, cleanDays: ['2026-12-01', '2026-12-02'], reviewStep: 2 }, rating, { speed: 100, today });
-    expect(p).toMatchObject({ state: 'rusty', speed: 80, cleanDays: [], due: null, reviewStep: 0, misses: 0 });
+    expect(p).toMatchObject({ state: 'rusty', speed: 70, cleanDays: [], due: null, reviewStep: 0, misses: 0 });
   });
 
   test('is due on its day and after, and only when solid', () => {
@@ -112,7 +112,7 @@ describe('reviews', () => {
 test('a state can be set by hand', () => {
   const p = at({ speed: 85, cleanDays: [today], due: today, misses: 1, lastPracticed: today });
   expect(setState(p, 'new', today)).toEqual(startProgress('new'));
-  expect(setState(p, 'rusty', today)).toMatchObject({ state: 'rusty', speed: 80, cleanDays: [], due: null, lastPracticed: today });
+  expect(setState(p, 'rusty', today)).toMatchObject({ state: 'rusty', speed: 70, cleanDays: [], due: null, lastPracticed: today });
   expect(setState(p, 'solid', today)).toMatchObject({ state: 'solid', due: '2027-01-01', reviewStep: 0 });
   expect(setState(p, 'learning', today)).toMatchObject({ state: 'learning', speed: 85, due: null });
 });
@@ -127,4 +127,11 @@ test('a section set solid by hand is played at full speed, so Clean clears its r
   expect(isDue(p, today)).toBe(true);
   expect(workingSpeed(p)).toBe(100);
   expect(isDue(rate(p, 'clean', { speed: workingSpeed(p), today }), today)).toBe(false);
+});
+
+test('becoming rusty never makes a section faster', () => {
+  expect(setState(at({ speed: 45 }), 'rusty', today).speed).toBe(45);
+  expect(setState(startProgress('new'), 'rusty', today).speed).toBe(60);
+  expect(setState(at({ state: 'solid', speed: 45 }), 'rusty', today).speed).toBe(70);
+  expect(rate(at({ state: 'solid', speed: 100, due: today }), 'not-yet', { speed: 50, today }).speed).toBe(50);
 });

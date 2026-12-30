@@ -231,7 +231,8 @@ export function SectionPractice(props: {
           <RatingRow
             {...{ song, record, sectionId, player, round }}
             speed={speed}
-            played={material.selfRated ? null : showsLesson ? lessonSpeed : speed}
+            // Watching a lesson at full speed doesn't mean the section was played that fast.
+            played={material.selfRated ? null : showsLesson ? Math.min(lessonSpeed, speed) : speed}
             onSpeed={setSpeed}
             hasRounds={player !== null}
           />
@@ -293,7 +294,7 @@ function RatingRow(props: {
   hasRounds: boolean;
   /** What the section is set to, which a lesson doesn't follow. */
   speed: number;
-  /** What was heard. Null when rated without a speed. */
+  /** The speed to rate. Null when rated without one. */
   played: number | null;
   onSpeed(speed: number): void;
 }) {

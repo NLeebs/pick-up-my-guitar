@@ -69,12 +69,22 @@ export function tabPlayer(options: {
   }
 
   const api = new alphaTab.AlphaTabApi(host, settings);
-  const fail = (error: unknown) =>
+  const fail = (error: unknown) => {
+    // Pause can't be tapped once it isn't ready.
+    if (store.get().playing) pause();
     store.set({ ready: false, error: `This tab can't be played: ${error instanceof Error ? error.message : String(error)}` });
+  };
   const heard = () => api.tickCache?.masterBars ?? [];
 
-  api.error.on(fail);
-  api.soundFontLoadFailed.on(fail);
+  /** alphaTab reports this as any other error first, and only then as what it is. */
+  let soundsError: unknown = null;
+  api.error.on((error) => queueMicrotask(() => error !== soundsError && fail(error)));
+  api.soundFontLoadFailed.on((error) => {
+    soundsError = error;
+    // A recording plays without the tab's sounds.
+    if (withRecording) store.set({ error: "The tab sound and metronome couldn't load. The recording still plays." });
+    else fail(error);
+  });
   api.playerReady.on(() => {
     // With a recording it comes again once the tab's sounds have loaded, maybe while playing.
     if (store.get().ready) return applySource();
@@ -165,7 +175,8 @@ export function tabPlayer(options: {
       const bar = heard().find(({ start, end }) => from >= start && from < end) ?? heard()[0];
       if (countInVolume === 0 || !bar) return void api.play();
       const beats = bar.masterBar.timeSignatureNumerator;
-      const barMs = source === 'recording' ? bar.endSyncTime - bar.startSyncTime : bar.endTime - bar.startTime;
+      // The tab's own sound follows the marks too, when there are any.
+      const barMs = withRecording ? bar.endSyncTime - bar.startSyncTime : bar.endTime - bar.startTime;
       // Started and stopped inside the tap, so the device lets it start by itself after the clicks.
       store.set({ playing: true, countingIn: true });
       api.play();

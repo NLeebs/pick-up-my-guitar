@@ -122,3 +122,20 @@ test('a backup that could not be shared is not reported as made', async ({ page 
   await expect(page.getByText("The backup couldn't be saved. Try again.")).toBeVisible();
   await expect(page.getByText('No backup yet')).toBeVisible();
 });
+
+test('a new song becomes the focus when the restored one is not on this iPad', async ({ page }) => {
+  await page.goto('/#/backup');
+  page.once('dialog', (dialog) => dialog.accept());
+  const backup = {
+    app: 'pick-up-my-guitar', backupVersion: 1, madeOn: '2026-12-01', records: [],
+    settings: { focusSongId: 'not-here', minutes: 20, clickVolume: 25, countIn: true, metronome: false },
+  };
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await expect(page.getByText(/^Restored the backup/)).toBeVisible();
+  await addSong(page, chordSong());
+  await expect(page.getByRole('button', { name: 'This is your focus song' })).toBeVisible();
+  await page.goto('/#/');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});

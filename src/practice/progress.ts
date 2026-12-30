@@ -20,7 +20,7 @@ export interface Progress {
 
 export const SLOWEST = 40;
 export const FULL_SPEED = 100;
-const RUSTY_SPEED = 80;
+export const RUSTY_SPEED = 70;
 const FIRST_SPEED = { new: 60, learning: 60, rusty: RUSTY_SPEED };
 const CLEAN_DAYS_NEEDED = 2;
 /** Days between reviews of a solid section. The last one repeats. */
@@ -42,8 +42,9 @@ export function isDue(progress: Progress, today: string): boolean {
 
 const dueAfter = (step: number, today: string) => addDays(today, REVIEW_GAPS[step]!);
 
-function becomeRusty(progress: Progress): Progress {
-  return { ...startProgress('rusty'), speed: RUSTY_SPEED, lastPracticed: progress.lastPracticed };
+/** Never faster than it was being played. */
+function becomeRusty(progress: Progress, played = workingSpeed(progress)): Progress {
+  return { ...startProgress('rusty'), speed: Math.min(RUSTY_SPEED, played), lastPracticed: progress.lastPracticed };
 }
 
 function becomeSolid(progress: Progress, today: string): Progress {
@@ -56,7 +57,10 @@ export function rate(progress: Progress, rating: Rating, played: { speed: number
   const passed = rating === 'clean' && (speed === null || speed >= FULL_SPEED);
 
   if (progress.state === 'solid') {
-    if (rating !== 'clean') return { ...becomeRusty(progress), speed: speed && RUSTY_SPEED, lastPracticed: today };
+    if (rating !== 'clean') {
+      const rusty = becomeRusty(progress, speed ?? undefined);
+      return { ...rusty, speed: speed && rusty.speed, lastPracticed: today };
+    }
     if (!passed || !isDue(progress, today)) return { ...progress, lastPracticed: today };
     const reviewStep = Math.min(progress.reviewStep + 1, REVIEW_GAPS.length - 1);
     return { ...progress, reviewStep, due: dueAfter(reviewStep, today), lastPracticed: today };

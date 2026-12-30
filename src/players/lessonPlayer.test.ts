@@ -30,10 +30,14 @@ const PLAYING = 1;
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers();
-  const page: { YT: unknown; onYouTubeIframeAPIReady?: () => void } = { YT: { Player: SlowVideo } };
+  const page: { YT?: unknown; onYouTubeIframeAPIReady?: () => void } = {};
+  const load = () => {
+    page.YT = { Player: SlowVideo };
+    page.onYouTubeIframeAPIReady!();
+  };
   vi.stubGlobal('window', page);
   vi.stubGlobal('navigator', { onLine: true });
-  vi.stubGlobal('document', { createElement: () => ({}), head: { append: () => page.onYouTubeIframeAPIReady!() } });
+  vi.stubGlobal('document', { createElement: () => ({}), head: { append: load } });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -110,4 +114,32 @@ test('a lesson that loaded has no problem later', async () => {
   const { player } = await playing(null);
   await vi.advanceTimersByTimeAsync(60_000);
   expect(player.getState()).toMatchObject({ ready: true, error: null });
+});
+
+test('opening a lesson again retries when only the first of YouTube\'s two scripts loaded', async () => {
+  const page: { YT?: { loading: number; Player?: unknown }; onYouTubeIframeAPIReady?: () => void } = {};
+  let secondLoads = false;
+  vi.stubGlobal('window', page);
+  vi.stubGlobal('document', {
+    createElement: () => ({}),
+    head: {
+      // Like YouTube's first script, which asks for the second one only once.
+      append() {
+        page.YT ??= { loading: 0 };
+        if (page.YT.loading) return;
+        page.YT.loading = 1;
+        if (!secondLoads) return;
+        page.YT.Player = SlowVideo;
+        page.onYouTubeIframeAPIReady!();
+      },
+    },
+  });
+  const first = await opened();
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(first.getState().error).toBe(OFFLINE);
+  first.destroy();
+  secondLoads = true;
+  const second = await opened();
+  SlowVideo.last.events.onReady();
+  expect(second.getState()).toMatchObject({ ready: true, error: null });
 });

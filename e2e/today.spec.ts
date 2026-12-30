@@ -21,7 +21,7 @@ test('a session starts, asks to tune, moves on, and carries on after a reload', 
   await page.getByRole('button', { name: "I'm in tune" }).click();
   await expect(page.getByRole('heading', heading('Riff'))).toBeVisible();
   await page.getByRole('button', { name: 'Clean' }).click();
-  await expect(page.getByText('Clean. Up to 85%.')).toBeVisible();
+  await expect(page.getByText('Clean. Up to 75%.')).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('heading', heading('Tune to Standard'))).toBeVisible();
   await page.getByRole('button', { name: "I'm in tune" }).click();

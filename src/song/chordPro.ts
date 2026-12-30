@@ -1,5 +1,7 @@
 const CHORD =
-  /^\(?[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\+|°|ø)?\d*(?:(?:maj|sus|add|no|[#b+-])\d+)*(?:\/[A-G][#b]?)?\)?$/;
+  /^\(?[A-G][#b♯♭]?(?:[Mm]aj|[Mm]in|dim|aug|sus|add|ma|mi|m|M|[+°øΔ-])?\d*(?:\(?(?:[Mm]aj|ma|M|sus|add|no|[#b♯♭+-])\d+\)?|sus|alt)*(?:\/9)?(?:\/[A-G][#b♯♭]?)?\)?$/;
+/** "Bo" is B diminished, but only in brackets: "Do" and "Go" are words too. */
+const DIMINISHED = /^[A-G][#b♯♭]?o7?$/;
 export const NO_CHORD = /^N\.?C\.?$/i;
 
 /** Counts "N.C.", for no chord, as one. */
@@ -42,5 +44,5 @@ export function readChordPro(text: string): ChordLine[] {
 /** Each different chord, in the order first played. */
 export function chordNames(text: string): string[] {
   const chords = readChordPro(text).flatMap((line) => (line.kind === 'line' ? line.pieces.map((p) => p.chord) : []));
-  return [...new Set(chords.filter((c): c is string => c !== null && CHORD.test(c)))];
+  return [...new Set(chords.filter((c): c is string => c !== null && (CHORD.test(c) || DIMINISHED.test(c))))];
 }
