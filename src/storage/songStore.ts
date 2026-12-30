@@ -1,6 +1,6 @@
-import { openDB, type DBSchema } from 'idb';
 import type { Pack } from '../pack/packFile';
 import type { Song } from '../pack/schema';
+import type { PracticeDatabase } from './database';
 
 export interface SongSummary {
   id: string;
@@ -13,28 +13,19 @@ export interface SongStore {
   save(pack: Pack, options?: { replace?: boolean }): Promise<'saved' | 'exists' | 'storage-full'>;
   /** Sorted by title. */
   list(): Promise<SongSummary[]>;
+  /** Every song without its files, sorted by title. */
+  all(): Promise<Song[]>;
   get(id: string): Promise<Pack | null>;
+  /** Practice history is kept, in case the song comes back. */
   remove(id: string): Promise<void>;
-  close(): void;
-}
-
-/** Files are kept apart from songs, so listing songs never loads audio. */
-interface Database extends DBSchema {
-  songs: { key: string; value: Song };
-  files: { key: string; value: { tab: ArrayBuffer | null; recording: ArrayBuffer | null } };
 }
 
 const toBuffer = (bytes: Uint8Array | null) => bytes && new Uint8Array(bytes).buffer;
 const toBytes = (buffer: ArrayBuffer | null) => buffer && new Uint8Array(buffer);
 
-export async function openSongStore(name = 'pick-up-my-guitar'): Promise<SongStore> {
-  const db = await openDB<Database>(name, 1, {
-    upgrade(database) {
-      database.createObjectStore('songs', { keyPath: 'id' });
-      database.createObjectStore('files');
-    },
-  });
+const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
 
+export function openSongStore(db: PracticeDatabase): SongStore {
   return {
     async save({ song, tab, recording }, { replace = false } = {}) {
       const files = { tab: toBuffer(tab), recording: toBuffer(recording) };
@@ -61,11 +52,13 @@ export async function openSongStore(name = 'pick-up-my-guitar'): Promise<SongSto
       }
     },
 
+    async all() {
+      return (await db.getAll('songs')).sort(byTitle);
+    },
+
     async list() {
-      const songs = await db.getAll('songs');
-      return songs
-        .map((song) => ({ id: song.id, title: song.title, artist: song.artist, tuningName: song.tuning.name }))
-        .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+      const songs = await this.all();
+      return songs.map((song) => ({ id: song.id, title: song.title, artist: song.artist, tuningName: song.tuning.name }));
     },
 
     async get(id) {
@@ -76,12 +69,11 @@ export async function openSongStore(name = 'pick-up-my-guitar'): Promise<SongSto
     },
 
     async remove(id) {
-      const tx = db.transaction(['songs', 'files'], 'readwrite');
+      const tx = db.transaction(['songs', 'files', 'settings'], 'readwrite');
+      const settings = tx.objectStore('settings');
+      const current = await settings.get('current');
+      if (current?.focusSongId === id) await settings.put({ ...current, focusSongId: null }, 'current');
       await Promise.all([tx.objectStore('songs').delete(id), tx.objectStore('files').delete(id), tx.done]);
-    },
-
-    close() {
-      db.close();
     },
   };
 }

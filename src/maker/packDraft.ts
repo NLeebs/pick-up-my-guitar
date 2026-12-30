@@ -1,5 +1,6 @@
 import { MAX_UNPACKED_BYTES, packedName, readPack, writePack } from '../pack/packFile';
 import { parseSong, SCHEMA_VERSION, type Song } from '../pack/schema';
+import { heardRanges } from '../song/heard';
 import { syncPointFor, type PlayedBar } from '../tab/playedBars';
 import { learningOrderOf, type Draft, type DraftOccurrence } from './draft';
 import { recordingRanges } from './timing';
@@ -164,27 +165,4 @@ export function openPack(
   };
   const automatic = learningOrderOf(draft).join('\n') === song.learningOrder.join('\n');
   return { ok: true, draft: automatic ? draft : { ...draft, learningOrder: song.learningOrder } };
-}
-
-/** Finds each written range among the bars heard, taking them in order. */
-function heardRanges(ranges: Song['playOrder'][number]['bars'][], played: PlayedBar[]): DraftOccurrence['heard'][] {
-  const find = (bars: { start: number; end: number }, from: number) => {
-    for (let start = from; start < played.length; start++) {
-      if (played[start]!.barIndex !== bars.start) continue;
-      let end = start;
-      // Within a part the bars only go up, though an alternate ending can skip some.
-      while (played[end + 1] && played[end + 1]!.barIndex > played[end]!.barIndex && played[end + 1]!.barIndex <= bars.end) {
-        end += 1;
-      }
-      if (played[end]!.barIndex === bars.end) return { start, end };
-    }
-    return null;
-  };
-  let next = 0;
-  return ranges.map((bars) => {
-    // Starting over covers parts the owner moved out of the tab's order.
-    const heard = bars && (find(bars, next) ?? find(bars, 0));
-    if (heard) next = heard.end + 1;
-    return heard;
-  });
 }

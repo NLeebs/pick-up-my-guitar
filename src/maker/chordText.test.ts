@@ -130,3 +130,8 @@ test('busy lines of text tab are left out too', () => {
   expect(read.notices).toEqual(['Skipped 3 lines of text tab. Add a tab file instead.']);
   expect(read.parts[1]!.chordPro).toBe('| [C]la - l[G]a |');
 });
+
+test('brackets inside a chord name stay, and those around chords go', () => {
+  expect(readChordText('G(add9) B♭ (C) (G(add9))').parts[0]!.chordPro).toBe('[G(add9)] [B♭] [C] [G(add9)]');
+  expect(readChordText('(G(add9) D)').parts[0]!.chordPro).toBe('[G(add9)] [D]');
+});

@@ -1,11 +1,9 @@
 import type { Section } from '../pack/schema';
+import { directiveIn, isChord, NO_CHORD } from '../song/chordPro';
 import { UNKNOWN_DIFFICULTY, type Material } from './draft';
 
 type Part = Material['parts'][number];
 
-const CHORD =
-  /^\(?[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\+|°|ø)?\d*(?:(?:maj|sus|add|no|[#b+-])\d+)*(?:\/[A-G][#b]?)?\)?$/;
-const NO_CHORD = /^N\.?C\.?$/i;
 const FILLER = /^(?:[|%:\-]+|\(?x\d+\)?|\(?\d+x\)?)$/i;
 const REPEAT = /^\(?(?:x\d+|\d+x)\)?$/i;
 
@@ -20,8 +18,11 @@ const EASY_CHORDS = new Set([
   ...'A7 B7 C7 D7 E7 G7 Cadd9 Dsus2 Dsus4 Asus2 Asus4 Em7 Am7 Fmaj7'.split(' '),
 ]);
 
-const isChord = (word: string) => CHORD.test(word) || NO_CHORD.test(word);
-const bare = (chord: string) => chord.replace(/^\(|\)$/g, '');
+/** Without brackets around it, or around it and its neighbours. Those of "G(add9)" stay. */
+function bare(chord: string): string {
+  const inside = chord.replace(/^\(/, '');
+  return inside.split(')').length > inside.split('(').length ? inside.replace(/\)$/, '') : inside;
+}
 
 interface Word {
   text: string;
@@ -116,10 +117,9 @@ type Directive =
   | { type: 'end' | 'tab' | 'comment' | 'ignored' };
 
 function readDirective(line: string): Directive | null {
-  const match = /^\s*\{\s*([a-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}$/i.exec(line);
-  if (!match) return null;
-  let name = match[1]!.toLowerCase();
-  let value = match[2] ?? '';
+  const found = directiveIn(line);
+  if (!found) return null;
+  let { name, value } = found;
   if (name === 'meta') [, name, value] = /^(\S+)\s*(.*)$/.exec(value) ?? ['', 'meta', ''];
 
   const start = SHORT_NAMES[name] ?? /^start_of_(.+)$/.exec(name)?.[1] ?? (name === 'chorus' ? name : null);

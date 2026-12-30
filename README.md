@@ -6,8 +6,12 @@ can be slowed down and looped.
 
 It runs entirely in the browser. No account, no server, and no file is ever uploaded.
 
-**Status:** early. The [design](docs/superpowers/specs/2026-12-28-song-packs-and-practice-design.md) is done, and the
-foundation is being built.
+**Status:** the pack maker and the practice app work. A demo song comes next. See the
+[design](docs/superpowers/specs/2026-12-28-song-packs-and-practice-design.md).
+
+1. On a computer, open `#/maker`, add a tab, chords, a recording or a lesson, and export a song pack.
+2. On the iPad, choose **Add song** and pick that file.
+3. Press **Start** on the Today page.
 
 ## Run it
 
@@ -23,6 +27,7 @@ Then open <http://localhost:5173/>.
 | Command | What it does |
 |---|---|
 | `npm test` | Runs the tests |
+| `npm run test:browser` | Tests the built site in Chromium and WebKit. Run `npm run build` first |
 | `npm run typecheck` | Checks the types |
 | `npm run build` | Builds the site into `dist` |
 | `npm run check-content` | Checks that no songs are in git |

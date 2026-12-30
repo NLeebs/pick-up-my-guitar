@@ -11,6 +11,7 @@ import {
   moveOccurrence,
   removeSection,
   renameSection,
+  setChordShape,
   setRecording,
   setTab,
   type Draft,
@@ -278,4 +279,17 @@ test('knows when another recording would lose marks', () => {
   expect(losesMarks(marked, { ...recording, durationMs: 90_050 })).toBe(false);
   draft.playOrder[0]!.startMs = 0;
   expect(losesMarks(draft, other)).toBe(true);
+});
+
+test('a chord shape is added, replaced and removed by name, leaving the given draft alone', () => {
+  const draft = emptyDraft();
+  const shape = (name: string, low: number) => ({ name, frets: [low, null, 0, 2, 3, 2], baseFret: 1 });
+  const added = setChordShape(setChordShape(draft, 'D', shape('D', 2)), 'G', shape('G', 3));
+  expect(added.chordShapes.map((s) => s.name)).toEqual(['D', 'G']);
+  const replaced = setChordShape(added, 'D', shape('D', 0));
+  expect(replaced.chordShapes.find((s) => s.name === 'D')!.frets[0]).toBe(0);
+  expect(replaced.chordShapes).toHaveLength(2);
+  expect(setChordShape(replaced, 'D', null).chordShapes.map((s) => s.name)).toEqual(['G']);
+  expect(added.chordShapes[0]!.frets[0]).toBe(2);
+  expect(draft.chordShapes).toEqual([]);
 });

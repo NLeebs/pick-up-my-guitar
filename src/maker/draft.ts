@@ -349,3 +349,10 @@ export function setRecording(draft: Draft, recording: Draft['recording']): Draft
   if (sameLength(draft.recording, recording)) return { ...draft, recording };
   return { ...draft, recording, marks: [], playOrder: draft.playOrder.map((o) => ({ ...o, startMs: null })) };
 }
+
+/** Null goes back to the built-in fingering, if there is one. */
+export function setChordShape(draft: Draft, name: string, shape: Draft['chordShapes'][number] | null): Draft {
+  const at = draft.chordShapes.findIndex((s) => s.name === name);
+  if (!shape) return { ...draft, chordShapes: draft.chordShapes.filter((s) => s.name !== name) };
+  return { ...draft, chordShapes: at === -1 ? [...draft.chordShapes, shape] : draft.chordShapes.with(at, shape) };
+}

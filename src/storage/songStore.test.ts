@@ -3,19 +3,22 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Pack } from '../pack/packFile';
 import type { Song } from '../pack/schema';
 import { testSong } from '../pack/testSong';
+import { openDatabase, type PracticeDatabase } from './database';
 import { openSongStore, type SongStore } from './songStore';
 
 let name: string;
+let db: PracticeDatabase;
 let store: SongStore;
 
 beforeEach(async () => {
   name = crypto.randomUUID();
-  store = await openSongStore(name);
+  db = await openDatabase(name);
+  store = openSongStore(db);
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
-  store.close();
+  db.close();
 });
 
 const fullPack = (overrides: Partial<Song> = {}): Pack => ({
@@ -35,8 +38,9 @@ function failFileWrites(error: Error) {
 
 test('a saved pack is still there after closing and reopening', async () => {
   expect(await store.save(fullPack())).toBe('saved');
-  store.close();
-  store = await openSongStore(name);
+  db.close();
+  db = await openDatabase(name);
+  store = openSongStore(db);
   expect(await store.get(fullPack().song.id)).toEqual(fullPack());
 });
 
@@ -91,4 +95,13 @@ test('a removed song is gone, and an unknown one is null', async () => {
   await store.remove(fullPack().song.id);
   expect(await store.get(fullPack().song.id)).toBeNull();
   expect(await store.list()).toEqual([]);
+});
+
+test('all gives every whole song, sorted by title, without its files', async () => {
+  const banana = testSong({ title: 'banana', id: '22222222-2222-4222-8222-222222222222' });
+  await store.save({ song: banana, tab: null, recording: null });
+  await store.save(fullPack({ title: 'Apple' }));
+  const files = vi.spyOn(IDBObjectStore.prototype, 'getAll');
+  expect(await store.all()).toEqual([fullPack({ title: 'Apple' }).song, banana]);
+  expect(files.mock.contexts.map((s) => (s as IDBObjectStore).name)).toEqual(['songs']);
 });

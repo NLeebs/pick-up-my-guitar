@@ -1,6 +1,7 @@
 node_modules
 dist
 .vercel
+test-results
 # Copied from alphaTab at build time
 public/font
 public/soundfont

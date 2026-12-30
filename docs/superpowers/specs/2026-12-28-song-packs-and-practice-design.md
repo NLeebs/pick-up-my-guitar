@@ -163,11 +163,12 @@ Sections with self-rating only become solid when rated Clean on two different da
 
 Speed rules (proposal), as a percentage of full tempo:
 
-- New sections start at 60%; rusty ones start at 80%.
+- New sections start at 60%; rusty ones start at 70%, or at their current speed if that is lower.
 - Clean raises the speed by 5 points. Nearly keeps it. Two "Not yet" answers in a row lower it by 10, to no less than 40%.
 - The owner can always set the speed by hand.
 - Clean at 100% on two different days makes a section **solid**.
-- Solid sections come back after 3, 7, 14, then 30 days. A review that isn't Clean marks the section **rusty**, at 80%.
+- Solid sections come back after 3, 7, 14, then 30 days. A review that isn't Clean marks the section **rusty**, at 70% or the speed
+  it was played at if that is lower.
 
 States: new, learning, solid, rusty.
 

@@ -21,15 +21,3 @@ export function syncPointFor(played: PlayedBar[], heardBar: number, seconds: num
   const bar = played[heardBar - 1];
   return bar ? { ...bar, barPosition: 0, millisecondOffset: Math.round(seconds * 1000) } : null;
 }
-
-/** Without enough marks, the tab drifts from the recording because of the marks, not because of the iPad. */
-export function markingWarning(syncPoints: SyncPoint[]): string | null {
-  if (syncPoints.length < 2) {
-    return 'Mark at least two bars, or the tab will drift from the recording and checks 3 and 5 mean nothing.';
-  }
-  // A minute at 60% speed plays 36 seconds of the recording.
-  if (Math.max(...syncPoints.map((p) => p.millisecondOffset)) < 45_000) {
-    return 'Keep marking until at least 45 seconds into the recording, so check 3 is covered.';
-  }
-  return null;
-}

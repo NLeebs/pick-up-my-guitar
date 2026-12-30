@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChordShapes } from './ChordShapes';
 import { AddMaterial } from './AddMaterial';
 import { emptyDraft, isBlank, losesMarks, setRecording, setTab, type Draft } from './draft';
 import { openDraftStore, type DraftStore } from './draftStore';
@@ -113,6 +114,8 @@ export default function Maker() {
 function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & { draft: Draft }) {
   const [problems, setProblems] = useState<string[]>([]);
   const [exported, setExported] = useState<{ draft: Draft; message: string | null; problem: string | null } | null>(null);
+  /** Packs opened so far. A pack of the same song has the same id. */
+  const [opens, setOpens] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
 
   const tabBytes = draft.tab?.bytes;
@@ -140,6 +143,7 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
       }
       if (!isBlank(latest.current!) && !window.confirm('Open this pack? It takes the place of the song you are working on. Export that song first to keep it.')) return;
       change(() => opened);
+      setOpens((n) => n + 1);
     } else if (kind === 'recording') {
       const durationMs = await recordingLength(file.name, bytes);
       const recording = { name: file.name, bytes, durationMs };
@@ -228,7 +232,7 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
         </button>
       </header>
       {/* A new song or pack starts every step afresh. */}
-      <div className="page" key={draft.id}>
+      <div className="page" key={`${draft.id} ${opens}`}>
         <main>
           <AddMaterial {...step} problems={problems} barCount={tab?.score.masterBars.length ?? 0} onFiles={(files) => void readFiles(files)}>
             {tab && <TrackPicker {...step} tab={tab} />}
@@ -237,6 +241,7 @@ function Page({ draft, change, latest, status }: ReturnType<typeof useDraft> & {
             <SongDetails {...step} />
             {tab && <TabParts {...step} tab={tab} />}
             <SectionList {...step} />
+            <ChordShapes {...step} />
           </Step>
           <Timing {...step} />
           <MarkRecording {...step} barCount={tab?.played.length ?? 0} />
