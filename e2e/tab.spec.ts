@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSong, needsSound, part, tabPack } from './packs';
+import { addSong, needsSound, part, recordedTabPack, tabPack } from './packs';
 
 const play = (page: Page) => page.getByRole('button', { name: 'Play', exact: true });
 
@@ -77,4 +77,40 @@ test('bars that belong to no part keep the name of the part before them', async 
   // Well into the bars after the chorus, which lasts a second.
   await page.waitForTimeout(2500);
   expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Chorus');
+});
+
+test('a marked recording stops at the end, even if the tab sounds arrive while it plays', async ({ page }) => {
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route('**/default.sf3', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await addSong(page, recordedTabPack());
+  await page.getByRole('link', { name: 'Play along' }).click();
+  await play(page).click();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  const arrived = page.waitForResponse('**/default.sf3');
+  arrive();
+  await arrived;
+  await expect(page.getByRole('heading', { name: 'Which sections were rough?' })).toBeVisible({ timeout: 10_000 });
+  // Behind the question.
+  await expect(page.locator('button.play')).toHaveText('Play');
+});
+
+test('going back during the count-in starts from there', async ({ page }) => {
+  await addSong(page, tabPack([part('verse', { bars: { start: 0, end: 2 } }), part('chorus', { bars: { start: 3, end: 7 } })], 8));
+  await page.getByRole('link', { name: 'Play along' }).click();
+  await play(page).click();
+  const title = (name: string) => page.getByRole('heading', { name, level: 1 });
+  await expect(title('Chorus')).toBeVisible();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await play(page).click();
+  await expect(page.getByRole('button', { name: 'Counting in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back one section' }).click();
+  await expect(title('Verse')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+  // The verse lasts three seconds.
+  await page.waitForTimeout(500);
+  expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Verse');
 });

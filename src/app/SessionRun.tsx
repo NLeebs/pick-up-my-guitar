@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Song } from '../pack/schema';
 import { MINUTES_PER_ITEM, type Session } from '../practice/queue';
 import { progressOf } from '../storage/practiceStore';
-import { Header } from './parts';
+import { DOUBLE_TAP_MS, Header } from './parts';
 import { PlayAlong } from './PlayAlong';
 import { goInstead, href } from './route';
 import { SectionPractice } from './SectionPractice';
@@ -16,6 +16,7 @@ export function SessionRun() {
   /** What the guitar is set up for now. */
   const [setUpFor, setSetUpFor] = useState<Song | null>(null);
   const [finished, setFinished] = useState<Session | null>(null);
+  const lastMove = useRef(-Infinity);
   const saved = settings.session;
   // Left open overnight, or opened from an old link: Today has a new session.
   const isStale = !finished && (!saved || saved.day !== today || saved.position >= saved.items.length);
@@ -39,6 +40,9 @@ export function SessionRun() {
   if (isStale || !item || !song) return null;
 
   async function moveOn() {
+    // The next item's buttons are in the same place, so a second tap would skip it.
+    if (performance.now() - lastMove.current < DOUBLE_TAP_MS) return;
+    lastMove.current = performance.now();
     const next = { ...session, position: session.position + 1 };
     if (next.position >= next.items.length) setFinished(next);
     await updateSettings((s) => ({ ...s, session: next }));

@@ -32,6 +32,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   const page: { YT: unknown; onYouTubeIframeAPIReady?: () => void } = { YT: { Player: SlowVideo } };
   vi.stubGlobal('window', page);
+  vi.stubGlobal('navigator', { onLine: true });
   vi.stubGlobal('document', { createElement: () => ({}), head: { append: () => page.onYouTubeIframeAPIReady!() } });
 });
 afterEach(() => {
@@ -39,11 +40,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function playing(endSec: number | null) {
+async function opened(endSec: number | null = null) {
   const { lessonPlayer } = await import('./lessonPlayer');
   const host = { append() {}, replaceChildren() {} } as unknown as HTMLElement;
   const player = lessonPlayer({ lesson: { videoId: 'abcdefghijk', startSec: 30, endSec }, host });
   await vi.advanceTimersByTimeAsync(0);
+  return player;
+}
+
+async function playing(endSec: number | null) {
+  const player = await opened(endSec);
   const video = SlowVideo.last;
   video.events.onReady();
   video.events.onStateChange({ data: PLAYING });
@@ -81,4 +87,27 @@ test('a lesson without an end counts each time the video ends', async () => {
     video.events.onStateChange({ data: PLAYING });
     at(30);
   }
+});
+
+const OFFLINE = 'Lessons need an internet connection.';
+
+test("says so when offline, even if YouTube's script was loaded before", async () => {
+  await opened();
+  vi.stubGlobal('navigator', { onLine: false });
+  expect((await opened()).getState()).toMatchObject({ ready: false, error: OFFLINE });
+});
+
+test('says so when the video never loads, until it does', async () => {
+  const player = await opened();
+  expect(player.getState().error).toBeNull();
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(player.getState()).toMatchObject({ ready: false, error: OFFLINE });
+  SlowVideo.last.events.onReady();
+  expect(player.getState()).toMatchObject({ ready: true, error: null });
+});
+
+test('a lesson that loaded has no problem later', async () => {
+  const { player } = await playing(null);
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(player.getState()).toMatchObject({ ready: true, error: null });
 });

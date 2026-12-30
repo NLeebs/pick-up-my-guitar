@@ -13,21 +13,19 @@ import { estimatedLength, lineTimes } from '../song/timeline';
 import { progressOf, type SongRecord } from '../storage/practiceStore';
 import { ChordDiagrams } from './ChordDiagram';
 import { ChordSheet } from './ChordSheet';
-import { ampText, capoText, dayText, Header } from './parts';
+import { ampText, capoText, dayText, DOUBLE_TAP_MS, Header } from './parts';
 import { SpeedControl } from './SpeedControl';
 import { usePlayer, usePlayerState } from './usePlayer';
 import { dayNow, useSongs } from './useSongs';
 import { useWakeLock } from './useWakeLock';
 
 const LOOPS_PER_ROUND = 4;
-/** A second tap this soon is an accident. */
-const DOUBLE_TAP_MS = 600;
 const RATINGS: [Rating, string][] = [
   ['clean', 'Clean'],
   ['nearly', 'Nearly'],
   ['not-yet', 'Not yet'],
 ];
-const VIEW_NAMES: Record<View, string> = { tab: 'Tab', chords: 'Chords', lesson: 'Lesson' };
+const VIEW_NAMES: Record<View, string> = { tab: 'Tab', chords: 'Chords', recording: 'Recording', lesson: 'Lesson' };
 /** YouTube only plays at certain speeds. */
 const LESSON_SPEEDS = [50, 75, 100];
 
@@ -176,7 +174,8 @@ export function SectionPractice(props: {
           </div>
         )}
         {showsLesson && <div className="over lesson" ref={lessonHost} />}
-        {view === null && <p className="empty">{loops ? 'Play along with the recording.' : 'There is nothing to show for this section yet.'}</p>}
+        {view === 'recording' && <p className="empty">Play along with the recording.</p>}
+        {view === null && <p className="empty">There is nothing to show for this section yet.</p>}
       </div>
       <div className="dock">
         {player && (
@@ -231,7 +230,8 @@ export function SectionPractice(props: {
         {mode === 'practice' && (
           <RatingRow
             {...{ song, record, sectionId, player, round }}
-            speed={material.selfRated ? null : speed}
+            speed={speed}
+            played={material.selfRated ? null : showsLesson ? lessonSpeed : speed}
             onSpeed={setSpeed}
             hasRounds={player !== null}
           />
@@ -291,13 +291,15 @@ function RatingRow(props: {
   /** Loops in this round, up to four. */
   round: number;
   hasRounds: boolean;
-  /** Null when rated without a speed. */
-  speed: number | null;
+  /** What the section is set to, which a lesson doesn't follow. */
+  speed: number;
+  /** What was heard. Null when rated without a speed. */
+  played: number | null;
   onSpeed(speed: number): void;
 }) {
-  const { song, sectionId, player, round, hasRounds, speed, onSpeed } = props;
+  const { song, sectionId, player, round, hasRounds, speed, played, onSpeed } = props;
   const { updateRecord, updateSettings } = useSongs();
-  const [undo, setUndo] = useState<{ progress: Progress; speed: number | null } | null>(null);
+  const [undo, setUndo] = useState<{ progress: Progress; speed: number } | null>(null);
   const [message, setMessage] = useState('');
   const lastTap = useRef(-Infinity);
 
@@ -309,14 +311,14 @@ function RatingRow(props: {
     let after: Progress | null = null;
     const isSaved = await updateRecord(song.id, (record) => {
       before = progressOf(record, sectionId);
-      after = rate(before, rating, { speed, today });
+      after = rate(before, rating, { speed: played, today });
       return { ...record, sections: { ...record.sections, [sectionId]: after } };
     });
     if (!isSaved || !before || !after) return;
     void updateSettings((s) => (s.firstUsed ? s : { ...s, firstUsed: today }));
     setUndo({ progress: before, speed });
-    setMessage(ratedText(rating, before, after, speed));
-    if (speed !== null) onSpeed(workingSpeed(after));
+    setMessage(ratedText(rating, before, after, played));
+    if (played !== null) onSpeed(workingSpeed(after));
     player?.resetLoops();
   }
 
@@ -327,7 +329,7 @@ function RatingRow(props: {
       sections: { ...record.sections, [sectionId]: undo.progress },
     }));
     if (!isSaved) return;
-    if (undo.speed !== null) onSpeed(undo.speed);
+    onSpeed(undo.speed);
     setUndo(null);
     setMessage('Taken back.');
   }

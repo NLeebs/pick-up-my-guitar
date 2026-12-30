@@ -108,3 +108,17 @@ test('says what to do when a window with an older version holds up the update', 
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('a backup that could not be shared is not reported as made', async ({ page }) => {
+  await addSong(page, chordSong());
+  await page.goto('/#/backup');
+  await page.evaluate(() => {
+    const refuse = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: refuse, configurable: true });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+  });
+  await page.getByRole('button', { name: 'Back up' }).click();
+  await expect(page.getByText("The backup couldn't be saved. Try again.")).toBeVisible();
+  await expect(page.getByText('No backup yet')).toBeVisible();
+});

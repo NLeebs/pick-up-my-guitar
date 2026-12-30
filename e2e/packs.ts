@@ -73,3 +73,37 @@ export function tabPack(playOrder: Occurrence[] = TWO_AND_TWO, bars = 4): Pack {
     recording: null,
   };
 }
+
+/** Silence, as the smallest kind of sound file there is. */
+export function silence(seconds: number): Uint8Array {
+  const rate = 8000;
+  const length = rate * seconds;
+  const bytes = new Uint8Array(44 + length).fill(128);
+  const view = new DataView(bytes.buffer);
+  const text = (at: number, value: string) => bytes.set(new TextEncoder().encode(value), at);
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + length, true);
+  text(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  // Plain samples, one channel.
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, 'data');
+  view.setUint32(40, length, true);
+  return bytes;
+}
+
+/** A tab with a recording that is marked well enough to follow. */
+export function recordedTabPack(): Pack {
+  const pack = tabPack();
+  const syncPoints = [0, 3].map((barIndex) => ({ barIndex, barPosition: 0, barOccurence: 0, millisecondOffset: barIndex * 1000 }));
+  return {
+    ...pack,
+    song: { ...pack.song, syncPoints, files: { ...pack.song.files, recording: 'recording.wav' } },
+    recording: silence(4),
+  };
+}

@@ -35,6 +35,8 @@ test('a session starts, asks to tune, moves on, and carries on after a reload', 
   await page.getByRole('button', { name: 'Skip' }).click();
   // The same tuning, so it isn't asked again.
   await expect(page.getByRole('heading', heading('Chorus'))).toBeVisible();
+  // Any sooner is taken for a double tap.
+  await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByRole('heading', heading("That's today's practice"))).toBeVisible();
   await expect(page.getByRole('listitem')).toHaveText(['Low Song, Riff']);
@@ -106,4 +108,21 @@ test('songs not yet asked about are left out, and Today says so', async ({ page 
   await page.getByRole('button', { name: 'No', exact: true }).click();
   await page.goto('/#/');
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});
+
+test('a double tap on Skip moves on by one', async ({ page }) => {
+  await addSong(page, chordSong());
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: "I'm in tune" }).click();
+  await expect(page.getByRole('heading', heading('Verse'))).toBeVisible();
+  // Inside the page, so the second tap comes as soon as the next item is there.
+  await page.evaluate(async () => {
+    const skip = () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Skip')!.click();
+    skip();
+    while (document.querySelector('h1')!.textContent !== 'Chorus') await new Promise(requestAnimationFrame);
+    skip();
+  });
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('heading', heading('Chorus'))).toBeVisible();
 });

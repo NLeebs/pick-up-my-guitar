@@ -4,16 +4,16 @@ import { dayText, Header } from './parts';
 import { href } from './route';
 import { dayNow, useSongs } from './useSongs';
 
-/** False when the person closed the share sheet without choosing anything. */
-async function handOver(fileName: string, text: string): Promise<boolean> {
+/** Cancelled when the person closed the share sheet without choosing anything. */
+async function handOver(fileName: string, text: string): Promise<'saved' | 'cancelled' | 'failed'> {
   const file = new File([text], fileName, { type: 'application/json' });
   // Downloads from a home screen app are unreliable on an iPad. The share sheet has "Save to Files".
   if (navigator.canShare?.({ files: [file] }) && navigator.maxTouchPoints > 0) {
     try {
       await navigator.share({ files: [file] });
-      return true;
+      return 'saved';
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return false;
+      return error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'failed';
     }
   }
   const link = document.createElement('a');
@@ -21,7 +21,7 @@ async function handOver(fileName: string, text: string): Promise<boolean> {
   link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-  return true;
+  return 'saved';
 }
 
 export function Backup() {
@@ -32,7 +32,9 @@ export function Backup() {
   async function backUp() {
     const today = dayNow();
     const { fileName, text } = writeBackup([...records.values()], settings, today);
-    if (!(await handOver(fileName, text))) return setMessage('Nothing was saved.');
+    const result = await handOver(fileName, text);
+    if (result === 'cancelled') return setMessage('Nothing was saved.');
+    if (result === 'failed') return setMessage("The backup couldn't be saved. Try again.");
     await updateSettings((s) => ({ ...s, lastBackup: today }));
     setMessage(`Backed up as ${fileName}.`);
   }

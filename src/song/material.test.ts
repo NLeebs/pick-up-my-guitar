@@ -31,7 +31,11 @@ test('the recording needs two marks to follow the tab', () => {
 
 test('without a tab, a marked recording loops and the chords are shown', () => {
   expect(read({ recording, chordPro: '[C]la' })).toMatchObject({ views: ['chords'], loops: 'recording', selfRated: false });
-  expect(read({ recording })).toMatchObject({ views: [], loops: 'recording', selfRated: false });
+  expect(read({ recording })).toMatchObject({ views: ['recording'], loops: 'recording', selfRated: false });
+});
+
+test('a marked recording without chords comes before the lesson', () => {
+  expect(read({ recording }, {}, { lesson })).toMatchObject({ views: ['recording', 'lesson'], loops: 'recording', selfRated: false });
 });
 
 test('chords loop when there is a tempo, and are self-rated when there is not', () => {

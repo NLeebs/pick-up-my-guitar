@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import type { SectionState } from '../practice/progress';
 import type { Song } from '../pack/schema';
 
+/** A second tap this soon is an accident. */
+export const DOUBLE_TAP_MS = 600;
+
 export function Header(props: { title: string; note?: string; back?: string; children?: ReactNode }) {
   return (
     <header>

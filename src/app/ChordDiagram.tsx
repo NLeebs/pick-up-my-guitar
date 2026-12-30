@@ -1,7 +1,9 @@
 import type { Song } from '../pack/schema';
 import { shapeFor, type Shape } from '../song/chordShapes';
 
-const FRETS_SHOWN = 5;
+const FEWEST_ROWS = 5;
+/** As many frets as a guitar has. */
+const MOST_ROWS = 24;
 const LEFT = 26;
 const TOP = 24;
 const ACROSS = 15;
@@ -9,13 +11,15 @@ const DOWN = 18;
 
 export function ShapeDrawing({ name, shape }: { name: string; shape: Shape }) {
   const { frets, baseFret } = shape;
+  const rows = Math.min(MOST_ROWS, Math.max(FEWEST_ROWS, ...frets.map((f) => (f ?? 0) - baseFret + 1)));
+  const height = TOP + rows * DOWN + 8;
   const label = `${name}: ${frets.map((f) => f ?? 'x').join(' ')}`;
   return (
-    <svg viewBox="0 0 112 122" width="112" height="122" role="img" aria-label={label} fill="currentColor" fontSize="13">
+    <svg viewBox={`0 0 112 ${height}`} width="112" height={height} role="img" aria-label={label} fill="currentColor" fontSize="13">
       {frets.map((_, i) => (
-        <path key={i} d={`M${LEFT + i * ACROSS} ${TOP}v${FRETS_SHOWN * DOWN}`} stroke="currentColor" />
+        <path key={i} d={`M${LEFT + i * ACROSS} ${TOP}v${rows * DOWN}`} stroke="currentColor" />
       ))}
-      {Array.from({ length: FRETS_SHOWN + 1 }, (_, i) => (
+      {Array.from({ length: rows + 1 }, (_, i) => (
         <path key={i} d={`M${LEFT} ${TOP + i * DOWN}h${5 * ACROSS}`} stroke="currentColor" strokeWidth={i === 0 && baseFret === 1 ? 4 : 1} />
       ))}
       {baseFret > 1 && (
@@ -33,7 +37,7 @@ export function ShapeDrawing({ name, shape }: { name: string; shape: Shape }) {
           );
         }
         const row = fret - baseFret;
-        return row < 0 || row >= FRETS_SHOWN ? null : <circle key={i} cx={x} cy={TOP + (row + 0.5) * DOWN} r={6} fill="#201335" />;
+        return row < 0 || row >= rows ? null : <circle key={i} cx={x} cy={TOP + (row + 0.5) * DOWN} r={6} fill="#201335" />;
       })}
     </svg>
   );

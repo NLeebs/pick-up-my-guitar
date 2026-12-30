@@ -1,7 +1,7 @@
 import type { Occurrence, Song } from '../pack/schema';
 import { estimatedLength } from './timeline';
 
-export type View = 'tab' | 'chords' | 'lesson';
+export type View = 'tab' | 'chords' | 'recording' | 'lesson';
 
 export interface SectionMaterial {
   /** The time through the song that is practiced. */
@@ -28,6 +28,8 @@ export function materialOf(song: Song, sectionId: string): SectionMaterial {
   const views: View[] = [];
   if (occurrence?.bars) views.push('tab');
   if (hasChords) views.push('chords');
+  // Nothing to read, but it is what gets played and rated.
+  if (occurrence?.recording && !occurrence.bars && !hasChords) views.push('recording');
   if (section?.lesson) views.push('lesson');
 
   const loops = occurrence?.bars

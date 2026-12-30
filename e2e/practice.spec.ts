@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addSong, chordSong, needsSound, part, section } from './packs';
+import { addSong, chordSong, needsSound, part, section, silence } from './packs';
 
 test('Clean raises the speed at once, survives a reload, and can be undone', async ({ page }) => {
   await addSong(page, chordSong());
@@ -89,4 +89,37 @@ test('a rating that could not be saved is not shown as saved', async ({ page }) 
   await expect(page.getByText('This iPad is out of space. Nothing was changed.')).toBeVisible();
   await expect(page.getByText(/Up to/)).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Speed' }).getByRole('status')).toHaveText('60%');
+});
+
+const lesson = { videoId: 'abcdefghijk', startSec: 0, endSec: null };
+
+test('rating beside a lesson counts the speed the lesson was played at', async ({ page }) => {
+  await page.route('https://www.youtube.com/**', (route) => route.abort());
+  const { sections } = chordSong();
+  await addSong(page, chordSong({ sections: [{ ...sections[0]!, lesson }, sections[1]!] }));
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await page.getByRole('button', { name: 'Lesson', exact: true }).click();
+  await page.getByRole('group', { name: 'Lesson speed' }).getByRole('button', { name: '50%' }).click();
+  await page.getByRole('button', { name: 'Clean' }).click();
+  await expect(page.getByText('Clean. Up to 55%.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Taken back.')).toBeVisible();
+  await page.getByRole('button', { name: 'Chords', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Speed' }).getByRole('status')).toHaveText('60%');
+});
+
+test('a recording can be played when the section also has a lesson', async ({ page }) => {
+  await page.goto('/');
+  await needsSound(page);
+  const song = chordSong({
+    sections: [section('solo', 'Solo', { lesson })],
+    playOrder: [part('solo', { recording: { startMs: 0, endMs: 2000 } })],
+    learningOrder: ['solo'],
+  });
+  await addSong(page, { song: { ...song, files: { ...song.files, recording: 'recording.wav' } }, tab: null, recording: silence(2) });
+  await page.getByRole('link', { name: /^Solo/ }).click();
+  await expect(page.getByRole('button', { name: 'Recording', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Speed' }).getByRole('status')).toHaveText('60%');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('img', { name: '1 of 4 loops' })).toBeVisible({ timeout: 10_000 });
 });

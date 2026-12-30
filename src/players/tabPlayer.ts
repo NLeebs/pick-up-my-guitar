@@ -40,11 +40,14 @@ export function tabPlayer(options: {
   const store = createStore();
   let countInVolume = 0;
   let percent = 100;
+  let looping = true;
   let source: TabSource = withRecording ? 'recording' : 'tab';
   let range: TickRange | null = null;
   /** Where each entry of the play order is, once the tab is ready. */
   let parts: (TickRange | null)[] = [];
   let lastTick = 0;
+  /** Where to play from after the count-in. */
+  let startFrom = 0;
   let stopCounting = () => {};
 
   const settings = new alphaTab.Settings();
@@ -73,6 +76,8 @@ export function tabPlayer(options: {
   api.error.on(fail);
   api.soundFontLoadFailed.on(fail);
   api.playerReady.on(() => {
+    // With a recording it comes again once the tab's sounds have loaded, maybe while playing.
+    if (store.get().ready) return applySource();
     const timesPlayed = new Map<number, number>();
     const played = heard().map(({ masterBar: { index } }): PlayedBar => {
       const barOccurence = timesPlayed.get(index) ?? 0;
@@ -88,7 +93,7 @@ export function tabPlayer(options: {
       api.playbackRange = range;
       api.tickPosition = range.startTick;
     }
-    api.isLooping = true;
+    api.isLooping = looping;
     applySource();
     watchForInterruptions();
     store.set({ ready: true });
@@ -134,6 +139,7 @@ export function tabPlayer(options: {
 
   function moveTo(tick: number) {
     lastTick = tick;
+    startFrom = tick;
     api.tickPosition = tick;
   }
 
@@ -167,7 +173,8 @@ export function tabPlayer(options: {
       moveTo(from);
       stopCounting = countIn(soundClock, { beatMs: barMs / beats / (percent / 100), beats, volume: countInVolume }, () => {
         store.set({ countingIn: false });
-        moveTo(from);
+        // Not always where it was: the owner may have moved during the clicks.
+        moveTo(startFrom);
         api.play();
       });
     },
@@ -175,6 +182,7 @@ export function tabPlayer(options: {
     seek(ms) {
       api.timePosition = ms;
       lastTick = api.tickPosition;
+      startFrom = lastTick;
     },
     fraction() {
       const { startTick, endTick } = range ?? { startTick: 0, endTick: api.endTick || 1 };
@@ -198,6 +206,7 @@ export function tabPlayer(options: {
       api.playbackSpeed = next / 100;
     },
     setLooping(on) {
+      looping = on;
       api.isLooping = on;
     },
     setClick(volume) {

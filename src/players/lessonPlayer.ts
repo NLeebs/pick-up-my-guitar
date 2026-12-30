@@ -4,6 +4,8 @@ import { createStore, type Player } from './player';
 const OFFLINE = 'Lessons need an internet connection.';
 const UNAVAILABLE = "YouTube can't play this lesson.";
 const CHECK_MS = 100;
+/** A video that can't load says nothing, so after this long it is taken as failed. */
+const LOAD_MS = 15_000;
 
 /** The parts of YouTube's own player used here. */
 interface YouTubePlayer {
@@ -95,9 +97,17 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
     else if (!goingBack) reachEnd();
   }
 
+  const waiting = setTimeout(() => store.set({ error: OFFLINE }), LOAD_MS);
+  const fail = (error: string) => {
+    clearTimeout(waiting);
+    store.set({ ready: false, playing: false, error });
+  };
+
   loadYouTube().then(
     (youTube) => {
       if (destroyed) return;
+      // The script stays loaded, so it doesn't show whether there is still a connection.
+      if (!navigator.onLine) return fail(OFFLINE);
       const place = document.createElement('div');
       host.append(place);
       created = new youTube.Player(place, {
@@ -108,21 +118,22 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
         playerVars: { start: startSec, playsinline: 1, rel: 0 },
         events: {
           onReady() {
+            clearTimeout(waiting);
             video = created;
             applySpeed();
             timer = setInterval(watch, CHECK_MS);
-            store.set({ ready: true, positionMs: startSec * 1000 });
+            store.set({ ready: true, positionMs: startSec * 1000, error: null });
           },
           onStateChange({ data }) {
             // Others, such as loading, don't change whether it is meant to be playing.
             if ([ENDED, PLAYING, PAUSED].includes(data)) store.set({ playing: data === PLAYING });
             if (data === ENDED) reachEnd();
           },
-          onError: () => store.set({ ready: false, playing: false, error: navigator.onLine ? UNAVAILABLE : OFFLINE }),
+          onError: () => fail(navigator.onLine ? UNAVAILABLE : OFFLINE),
         },
       });
     },
-    () => store.set({ error: OFFLINE }),
+    () => fail(OFFLINE),
   );
 
   return {
@@ -144,6 +155,7 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
     destroy() {
       destroyed = true;
       clearInterval(timer);
+      clearTimeout(waiting);
       created?.destroy();
       host.replaceChildren();
     },
