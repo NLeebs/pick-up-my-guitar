@@ -258,6 +258,9 @@ Bamba is public.
 2. **Login and sync** across devices, on a free tier.
 3. **Listening:** a tuner first, then single-note checking. Full Guitar Hero-style scoring only if still wanted.
 
+**Upkeep, as its own change:** move from Node 24 to 26 everywhere at once: `package.json`, the lock file, the GitHub checks,
+the README, Vercel's project setting and the owner's computer. Nothing needs it yet.
+
 ## Left to the builder
 
 Visual style (mockups go to the owner before screens are built), internal structure, exact schema, test tools and the
