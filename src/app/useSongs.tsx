@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DEMO_ID, demoRecord } from '../demo/demo';
+import { DEMO_ID, demoRecord, isDemo } from '../demo/demo';
 import type { Pack } from '../pack/packFile';
 import type { Song } from '../pack/schema';
 import { localDay } from '../practice/days';
@@ -124,6 +124,12 @@ export function SongsProvider({ children }: { children: ReactNode }) {
         if (result === 'saved') {
           set({ packs: await songStore.all() });
           void requestPersistence();
+          // A song added back isn't asked about again, which is when a new one takes the focus from the demo.
+          const { id } = pack.song;
+          if (!replace && records.has(id) && settings.focusSongId && isDemo(settings.focusSongId)) {
+            const next = await attempt(practice.updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(id, s.focusSongId, packs) })));
+            if (next) set({ settings: next });
+          }
         }
         return result;
       },

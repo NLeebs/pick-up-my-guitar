@@ -22,7 +22,8 @@ Chords alone, or a lesson alone, count.
 2. Add what you have: chords over lyrics, a Guitar Pro tab, a recording, or a YouTube lesson link.
 3. Check the sections, then **Export**.
 4. Save the pack to iCloud Drive.
-5. On the iPad, open the app from its home screen icon. Tap **Songs**, then **Add song**, and pick the pack.
+5. On the iPad, open the app from its home screen icon. Tap **Add song** and pick the pack. After the first song,
+   **Add song** is under **Songs**.
 6. Answer **Have you played this before?** as in the table.
 
 If a song was made with the old test page, make its pack again.

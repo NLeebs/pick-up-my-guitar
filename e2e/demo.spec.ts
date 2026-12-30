@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addSong, chordSong, needsSound } from './packs';
+import { addSong, choosePack, chordSong, needsSound } from './packs';
 
 const DEMO = 'Kitchen Light Blues';
 const tryDemo = (page: Page) => page.getByRole('button', { name: 'Try the demo' });
@@ -83,6 +83,18 @@ test("removing the demo leaves one's own song and its history", async ({ page })
   await page.getByRole('link', { name: 'Songs' }).click();
   await expect(page.getByRole('listitem')).toHaveCount(1);
   await expect(page.getByText('1 of 2 solid')).toBeVisible();
+});
+
+test("one's own song takes over from the demo when it is added back", async ({ page }) => {
+  await addSong(page, chordSong());
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Remove from this iPad' }).click();
+  await tryDemo(page).click();
+  await expect(firstUp(page)).toContainText(DEMO);
+  await page.goto('/#/library');
+  // Its history was kept, so nothing is asked.
+  await choosePack(page, chordSong());
+  await expect(page.getByRole('button', { name: 'This is your focus song' })).toBeVisible();
 });
 
 test.describe('on a phone', () => {
