@@ -121,7 +121,7 @@ body:has(.app) { margin: 0; background: #fffded; }
   .list .count { width: 250px; text-align: right; }
   .open { flex: 1; padding: 8px 0; color: var(--ink); font-size: 22px; font-weight: 600; text-decoration: none; }
   .open small { display: block; color: var(--soft); font-size: 16px; font-weight: 400; }
-  summary { padding: 6px 0; color: var(--soft); font-size: 16px; cursor: pointer; }
+  summary { padding: 13px 0; color: var(--soft); font-size: 16px; cursor: pointer; }
 
   .strings { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
   .strings button { flex-direction: column; min-height: 150px; padding: 8px 4px; font-size: 40px; font-weight: 700; }

@@ -126,3 +126,21 @@ test('a double tap on Skip moves on by one', async ({ page }) => {
   await page.waitForTimeout(300);
   await expect(page.getByRole('heading', heading('Chorus'))).toBeVisible();
 });
+
+test('practice that runs past midnight is all listed at the end', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-29T23:50:00') });
+  await addSong(page, chordSong());
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: "I'm in tune" }).click();
+  await page.getByRole('button', { name: 'Nearly' }).click();
+  await expect(page.getByText(/^Nearly\./)).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('heading', heading('Chorus'))).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-30T00:05:00'));
+  await page.getByRole('button', { name: 'Nearly' }).click();
+  await expect(page.getByText(/^Nearly\./)).toBeVisible();
+  await page.clock.runFor(1000);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('listitem')).toHaveText(['La La, Verse', 'La La, Chorus']);
+});

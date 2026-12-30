@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addSong, chordSong, needsSound, part, section, silence } from './packs';
+import { addSong, chordSong, needsSound, part, section, silence, tabPack } from './packs';
 
 test('Clean raises the speed at once, survives a reload, and can be undone', async ({ page }) => {
   await addSong(page, chordSong());
@@ -134,4 +134,35 @@ test('a lesson left at full speed does not raise the speed of the section', asyn
   await expect(page.getByText('Not yet. Staying at 60%.')).toBeVisible();
   await page.getByRole('button', { name: 'Chords', exact: true }).click();
   await expect(page.getByRole('group', { name: 'Speed' }).getByRole('status')).toHaveText('60%');
+});
+
+test('only songs that can be played along are offered for it', async ({ page }) => {
+  const lesson = { videoId: 'abcdefghijk', startSec: 0, endSec: null };
+  await addSong(page, chordSong({
+    id: '22222222-2222-4222-8222-222222222222', title: 'Only a Lesson', sections: [section('intro', 'Intro', { lesson })],
+    playOrder: [part('intro')], learningOrder: ['intro'],
+  }));
+  await page.goto('/#/play');
+  await expect(page.getByText('None of your songs can be played along yet.')).toBeVisible();
+  await addSong(page, chordSong());
+  await page.goto('/#/play');
+  await expect(page.getByRole('navigation', { name: 'Songs' }).getByRole('link')).toHaveText(['La La']);
+  await page.goto('/#/find');
+  await expect(page.getByRole('navigation', { name: 'Songs' }).getByRole('link')).toHaveText(['La La', 'Only a Lesson']);
+});
+
+test('says when the timing of the chords is estimated', async ({ page }) => {
+  await addSong(page, chordSong());
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await expect(page.getByText('Timing is estimated.')).toBeVisible();
+  await addSong(page, { ...tabPack(), song: { ...tabPack().song, id: '22222222-2222-4222-8222-222222222222' } });
+  await page.getByRole('link', { name: /^Verse/ }).click();
+  await expect(page.getByRole('button', { name: 'Loop' })).toBeVisible();
+  await expect(page.getByText('Timing is estimated.')).toHaveCount(0);
+});
+
+test('the notes of a section are easy to tap', async ({ page }) => {
+  await addSong(page, chordSong());
+  const box = await page.getByText('Add notes').first().boundingBox();
+  expect(box!.height).toBeGreaterThanOrEqual(48);
 });

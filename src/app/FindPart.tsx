@@ -1,5 +1,6 @@
 import type { Song } from '../pack/schema';
 import { setState } from '../practice/progress';
+import { canPlayAlong } from '../practice/queue';
 import { progressOf, type SongRecord } from '../storage/practiceStore';
 import { ChordDiagrams } from './ChordDiagram';
 import { Header } from './parts';
@@ -10,12 +11,14 @@ import { dayNow, useSongs } from './useSongs';
 
 export function PickSong({ title, to }: { title: string; to: 'find' | 'play' }) {
   const { songs } = useSongs();
+  const offered = to === 'play' ? songs.filter(canPlayAlong) : songs;
   return (
     <>
       <Header title={title} note="Which song?" back={href()} />
       <div className="body">
+        {to === 'play' && songs.length > 0 && offered.length === 0 && <p>None of your songs can be played along yet.</p>}
         <nav className="tiles" aria-label="Songs">
-          {songs.map((song) => (
+          {offered.map((song) => (
             <a key={song.id} className="button" href={href(to, song.id)}>
               {song.title}
             </a>

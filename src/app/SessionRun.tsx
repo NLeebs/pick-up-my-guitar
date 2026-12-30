@@ -81,14 +81,16 @@ export function SessionRun() {
 }
 
 function Finished({ session }: { session: Session }) {
-  const { songs, records, today } = useSongs();
+  const { songs, records } = useSongs();
+  // Practice can run past midnight.
+  const isDone = (day: string | null) => day !== null && day >= session.day;
   const done = session.items.flatMap((item) => {
     const song = songs.find((s) => s.id === item.songId);
     const record = records.get(item.songId);
     if (!song || !record) return [];
-    if (item.kind === 'play-through') return record.lastPlayed === today ? [`${song.title}, played through`] : [];
+    if (item.kind === 'play-through') return isDone(record.lastPlayed) ? [`${song.title}, played through`] : [];
     const { lastPracticed } = progressOf(record, item.sectionId);
-    return lastPracticed === today ? [`${song.title}, ${song.sections.find((s) => s.id === item.sectionId)?.name}`] : [];
+    return isDone(lastPracticed) ? [`${song.title}, ${song.sections.find((s) => s.id === item.sectionId)?.name}`] : [];
   });
   return (
     <>

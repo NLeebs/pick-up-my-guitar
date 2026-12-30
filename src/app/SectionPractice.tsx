@@ -224,6 +224,7 @@ export function SectionPractice(props: {
             )}
           </div>
         )}
+        {loops === 'chords' && !showsLesson && <p className="soft">Timing is estimated.</p>}
         {loops === 'tab' && song.files.recording && !tabHasRecording && (
           <p className="soft">The recording isn't marked, so it can't follow the tab. Mark it in the pack maker.</p>
         )}
