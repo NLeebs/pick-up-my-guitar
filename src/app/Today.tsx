@@ -1,3 +1,4 @@
+import { isDemo } from '../demo/demo';
 import type { Song } from '../pack/schema';
 import { workingSpeed } from '../practice/progress';
 import { currentSession, type Minutes, type QueueItem } from '../practice/queue';
@@ -5,6 +6,7 @@ import { backupIsDue } from '../storage/backup';
 import { materialOf } from '../song/material';
 import { progressOf } from '../storage/practiceStore';
 import { AddSong } from './AddSong';
+import { DemoNote, TryDemo } from './DemoCard';
 import { ampText, Header, StateTag } from './parts';
 import { go, href } from './route';
 import { queueSongs, useSongs, type AppData } from './useSongs';
@@ -38,15 +40,16 @@ export function Today() {
       <>
         <Header title="Today" />
         <div className="body middle">
-          <section className="card today" aria-label="First song">
+          <p className="big">Keeps the tab, chords, tuning and sound for each song together, and says what to practice today.</p>
+          <TryDemo />
+          <section className="card first" aria-label="First song">
             <div>
               <h2>Add your first song</h2>
-              <p>Make a song pack on your computer, save it to iCloud Drive, then add it here.</p>
               <p>
-                <a href={href('maker')}>Make a song pack</a>
+                Make a song pack on your computer, save it to iCloud Drive, then add it here. <a href={href('maker')}>Make a song pack</a>
               </p>
             </div>
-            <AddSong />
+            <AddSong isMain={false} />
           </section>
           <p>
             Have a backup? <a href={href('backup')}>Restore it</a>
@@ -76,6 +79,7 @@ export function Today() {
         </a>
       </Header>
       <div className="body">
+        {songs.some((song) => isDemo(song.id)) && <DemoNote />}
         {waiting.length > 0 && (
           <p className="row">
             <span className="grow">

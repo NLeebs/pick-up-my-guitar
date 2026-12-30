@@ -7,6 +7,7 @@ import { chordNames } from '../song/chordPro';
 import { materialOf } from '../song/material';
 import { focusAfterAdding, progressOf, startRecord, type SongRecord } from '../storage/practiceStore';
 import { ChordDiagrams } from './ChordDiagram';
+import { REMOVE_DEMO } from './DemoCard';
 import { capoText, dayText, Header, STATE_NAMES } from './parts';
 import { go, href } from './route';
 import { dayNow, useSongs } from './useSongs';
@@ -14,8 +15,6 @@ import { dayNow, useSongs } from './useSongs';
 export function songChords(song: Song): string[] {
   return [...new Set(song.playOrder.flatMap((o) => chordNames(o.chordPro ?? '')))];
 }
-
-export const REMOVE_DEMO = 'Remove the demo? Its practice history goes too.';
 
 export function AskPlayed({ song }: { song: Song }) {
   const { songs, updateRecord, updateSettings } = useSongs();

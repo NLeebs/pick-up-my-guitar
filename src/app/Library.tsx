@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Song } from '../pack/schema';
 import { progressOf } from '../storage/practiceStore';
 import { AddSong } from './AddSong';
+import { TryDemo } from './DemoCard';
 import { Header } from './parts';
 import { href } from './route';
 import { useSongs } from './useSongs';
@@ -27,7 +28,10 @@ export function Library() {
       </Header>
       <div className="body">
         {songs.length === 0 ? (
-          <p>No songs yet. Make a song pack on your computer, save it to iCloud Drive, then add it here.</p>
+          <>
+            <p>No songs yet. Make a song pack on your computer, save it to iCloud Drive, then add it here.</p>
+            <TryDemo />
+          </>
         ) : (
           <>
             <input

@@ -3,7 +3,7 @@ import { readPack } from '../pack/packFile';
 import { go } from './route';
 import { OUT_OF_SPACE, useSongs } from './useSongs';
 
-export function AddSong() {
+export function AddSong({ isMain = true }: { isMain?: boolean }) {
   const { savePack } = useSongs();
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
@@ -32,7 +32,7 @@ export function AddSong() {
 
   return (
     <div className="add">
-      <button type="button" className="main" disabled={busy} onClick={() => input.current?.click()}>
+      <button type="button" className={isMain ? 'main' : undefined} disabled={busy} onClick={() => input.current?.click()}>
         {busy ? 'Adding…' : 'Add song'}
       </button>
       <input
