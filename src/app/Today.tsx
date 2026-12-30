@@ -7,6 +7,7 @@ import { materialOf } from '../song/material';
 import { progressOf } from '../storage/practiceStore';
 import { AddSong } from './AddSong';
 import { DemoNote, TryDemo } from './DemoCard';
+import { HomeScreenTip, useHomeScreenTip } from './HomeScreenTip';
 import { ampText, Header, StateTag } from './parts';
 import { go, href } from './route';
 import { queueSongs, useSongs, type AppData } from './useSongs';
@@ -28,6 +29,7 @@ export function Today() {
   const { songs, records, settings, today, updateSettings } = data;
   const session = todaysSession(data);
   const [first, ...later] = session.items.slice(session.position);
+  const tip = useHomeScreenTip();
   const waiting = songs.filter((song) => !records.has(song.id));
 
   async function start() {
@@ -39,8 +41,9 @@ export function Today() {
     return (
       <>
         <Header title="Today" />
-        <div className="body middle">
+        <div className={tip ? 'body' : 'body middle'}>
           <p className="big">Keeps the tab, chords, tuning and sound for each song together, and says what to practice today.</p>
+          {tip && <HomeScreenTip kind={tip} />}
           <TryDemo />
           <section className="card first" aria-label="First song">
             <div>
@@ -79,6 +82,7 @@ export function Today() {
         </a>
       </Header>
       <div className="body">
+        {tip && <HomeScreenTip kind={tip} />}
         {songs.some((song) => isDemo(song.id)) && <DemoNote />}
         {waiting.length > 0 && (
           <p className="row">

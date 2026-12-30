@@ -23,6 +23,8 @@ export interface Settings {
   /** The day of the first rating. */
   firstUsed: string | null;
   lastBackup: string | null;
+  /** The day the home screen tip was last put away. Belongs to this device, so it isn't backed up. */
+  homeScreenTipHidden: string | null;
   session: Session | null;
 }
 
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   metronome: false,
   firstUsed: null,
   lastBackup: null,
+  homeScreenTipHidden: null,
   session: null,
 };
 

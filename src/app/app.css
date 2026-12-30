@@ -106,6 +106,8 @@ body:has(.app) { margin: 0; background: #fffded; }
   .today .main { min-height: 120px; padding: 0 60px; border-radius: 18px; font-size: 32px; }
   .first { display: grid; grid-template-columns: 1fr auto; gap: 26px; align-items: center; }
   .first button { min-width: 170px; width: 100%; }
+  .tip { border: 0; background: var(--yellow); }
+  .tip ol { margin: 0 0 14px; padding-left: 24px; }
   dl { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 0; }
   dt { color: var(--soft); }
   dd { margin: 0; font-size: 20px; font-weight: 700; }
@@ -200,7 +202,9 @@ body:has(.app) { margin: 0; background: #fffded; }
     .today .main { padding: 0 20px; font-size: 26px; }
     .note .grow { flex-basis: 260px; }
     .body, .dock, .info { padding-inline: 16px; }
-    .music { margin-inline: 16px; }
+    /* Room for one line of tab. The page scrolls to what doesn't fit. */
+    .music { min-height: 280px; margin-inline: 16px; }
+    .part-note { flex-basis: 100%; }
     .two, .strings { grid-template-columns: 1fr 1fr; }
     .rate { grid-template-columns: 1fr 1fr 1fr; }
     .list .count { width: auto; }

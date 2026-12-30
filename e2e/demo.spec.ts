@@ -99,3 +99,45 @@ test.describe('on a phone', () => {
     expect(await isTooWide(page)).toBe(false);
   });
 });
+
+test.describe('in Safari on an iPad', () => {
+  // Safari on an iPad says it is a Mac, and only the touch screen gives it away.
+  test.beforeEach(({ page }) =>
+    page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel' });
+      Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+    }),
+  );
+  const tip = (page: Page) => page.getByRole('region', { name: 'Add this app to your home screen' });
+
+  test('suggests the home screen before the first song, until Not now', async ({ page }) => {
+    await page.goto('/');
+    await expect(tip(page)).toContainText("Songs added here won't be there.");
+    await expect(tryDemo(page)).toBeVisible();
+    await tip(page).getByRole('button', { name: 'Not now' }).click();
+    await expect(tip(page)).toHaveCount(0);
+    await page.reload();
+    await expect(tryDemo(page)).toBeVisible();
+    await expect(tip(page)).toHaveCount(0);
+  });
+
+  test('says nothing during the demo, and to back up first once there are songs', async ({ page }) => {
+    await openDemo(page);
+    await expect(tip(page)).toHaveCount(0);
+    await addSong(page, chordSong());
+    await page.goto('/#/');
+    await expect(tip(page)).toContainText("Your songs won't move across.");
+    await tip(page).getByRole('link', { name: 'Back up' }).click();
+    await expect(page.getByRole('heading', { name: 'Backup', level: 1 })).toBeVisible();
+  });
+});
+
+test('a computer is not told about the home screen', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'Win32' });
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 10 });
+  });
+  await page.goto('/');
+  await expect(tryDemo(page)).toBeVisible();
+  await expect(page.getByText('Add this app to your home screen')).toHaveCount(0);
+});

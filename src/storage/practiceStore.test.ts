@@ -6,7 +6,7 @@ import type { Pack } from '../pack/packFile';
 import { testSong } from '../pack/testSong';
 import { rate, startProgress, type Progress } from '../practice/progress';
 import { openDatabase, type PracticeDatabase } from './database';
-import { DEFAULT_SETTINGS, focusAfterAdding, hasPracticed, openPracticeStore, progressOf, startRecord, withEdits, type PracticeStore } from './practiceStore';
+import { DEFAULT_SETTINGS, focusAfterAdding, hasPracticed, openPracticeStore, progressOf, startRecord, withEdits, type PracticeStore, type Settings } from './practiceStore';
 import { openSongStore, type SongStore } from './songStore';
 
 const today = '2026-12-29';
@@ -73,8 +73,15 @@ test('an open window lets a newer version of the app upgrade the database', asyn
 
 test('starts with 20 minutes, a count-in and an audible click', async () => {
   expect(await store.settings()).toEqual({
-    focusSongId: null, minutes: 20, clickVolume: 25, countIn: true, metronome: false, firstUsed: null, lastBackup: null, session: null,
+    focusSongId: null, minutes: 20, clickVolume: 25, countIn: true, metronome: false, firstUsed: null, lastBackup: null,
+    homeScreenTipHidden: null, session: null,
   });
+});
+
+test('settings saved by an older version are filled in', async () => {
+  const { homeScreenTipHidden: _, ...older } = DEFAULT_SETTINGS;
+  await db.put('settings', { ...older, minutes: 10 } as Settings, 'current');
+  expect(await store.settings()).toEqual({ ...DEFAULT_SETTINGS, minutes: 10, homeScreenTipHidden: null });
 });
 
 test('settings are kept after closing', async () => {

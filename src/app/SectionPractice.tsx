@@ -134,7 +134,7 @@ export function SectionPractice(props: {
             Amp <b>{amp}</b>
           </span>
         )}
-        <span className="grow">
+        <span className="grow part-note">
           {section.notes && (
             <>
               Note <b>{section.notes}</b>
