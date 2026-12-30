@@ -3,7 +3,7 @@
 For the real iPad, next to the amp. Write down the result and the song's name only: no tabs, lyrics, recordings or
 packs are kept in this repo.
 
-- **Date:**
+- **Date:** 2026-12-30
 - **iPad and iPadOS version:**
 
 ## On the preview link
@@ -33,4 +33,5 @@ The preview has its own empty storage, so add the songs again first.
 
 ## What got in the way
 
--
+Nothing so far. The owner said the iPad test "looks great", for the app as a whole and not row by row, so the results
+above are blank.
