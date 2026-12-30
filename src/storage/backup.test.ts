@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { DEMO_ID } from '../demo/demo';
 import { testSong } from '../pack/testSong';
 import { rate, startProgress } from '../practice/progress';
 import { backupIsDue, readBackup, writeBackup } from './backup';
@@ -62,4 +63,11 @@ test('is due two weeks after the last one, or after first practicing', () => {
   expect(due('2026-12-15', null)).toBe(true);
   expect(due('2026-01-01', '2026-12-16')).toBe(false);
   expect(due('2026-01-01', '2026-12-15')).toBe(true);
+});
+
+test('holds nothing about the demo', () => {
+  const demo = { ...record, songId: DEMO_ID };
+  const result = readBackup(writeBackup([demo, record], { ...settings, focusSongId: DEMO_ID }, today).text);
+  expect(result).toMatchObject({ ok: true, records: [record], settings: { focusSongId: null } });
+  expect(result.ok && result.records).toHaveLength(1);
 });

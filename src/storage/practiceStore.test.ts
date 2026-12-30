@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { DEMO_ID } from '../demo/demo';
 import type { Pack } from '../pack/packFile';
 import { testSong } from '../pack/testSong';
 import { rate, startProgress, type Progress } from '../practice/progress';
 import { openDatabase, type PracticeDatabase } from './database';
-import { openPracticeStore, progressOf, startRecord, withEdits, type PracticeStore } from './practiceStore';
+import { DEFAULT_SETTINGS, focusAfterAdding, hasPracticed, openPracticeStore, progressOf, startRecord, withEdits, type PracticeStore } from './practiceStore';
 import { openSongStore, type SongStore } from './songStore';
 
 const today = '2026-12-29';
@@ -162,4 +163,34 @@ test('restoring replaces the songs it names, and leaves the rest and other setti
   await store.restore([startRecord(song, true)], { minutes: 10 });
   expect(await store.records()).toEqual(new Map([[song.id, startRecord(song, true)], ['other', other]]));
   expect(await store.settings()).toMatchObject({ minutes: 10, lastBackup: today, session: null });
+});
+
+test('the first song of one\'s own is the one to learn, until another is chosen', () => {
+  const [mine, other, demo] = [{ id: 'mine' }, { id: 'other' }, { id: DEMO_ID }];
+  expect(focusAfterAdding('mine', null, [mine])).toBe('mine');
+  expect(focusAfterAdding('mine', 'other', [mine, other])).toBe('other');
+  // A restored backup can name one that isn't on this iPad.
+  expect(focusAfterAdding('mine', 'other', [mine])).toBe('mine');
+  expect(focusAfterAdding('mine', DEMO_ID, [mine, demo])).toBe('mine');
+  expect(focusAfterAdding(DEMO_ID, null, [])).toBe(DEMO_ID);
+  expect(focusAfterAdding(DEMO_ID, 'mine', [mine])).toBe('mine');
+});
+
+test('the first day of practice is kept, and the demo is not practice', () => {
+  expect(hasPracticed(DEFAULT_SETTINGS, song.id, today).firstUsed).toBe(today);
+  expect(hasPracticed({ ...DEFAULT_SETTINGS, firstUsed: '2026-12-01' }, song.id, today).firstUsed).toBe('2026-12-01');
+  expect(hasPracticed(DEFAULT_SETTINGS, DEMO_ID, today).firstUsed).toBeNull();
+});
+
+test('forgetting a song takes its history and focus too, and leaves other songs alone', async () => {
+  const other = testSong({ id: '22222222-2222-4222-8222-222222222222' });
+  await songs.save(pack);
+  await songs.save({ ...pack, song: other });
+  for (const s of [song, other]) await store.updateRecord(s.id, () => startRecord(s, true));
+  await store.updateSettings((s) => ({ ...s, focusSongId: song.id, minutes: 30 }));
+  await songs.forget(song.id);
+  expect(await songs.get(song.id)).toBeNull();
+  expect(await store.records()).toEqual(new Map([[other.id, startRecord(other, true)]]));
+  expect(await songs.get(other.id)).toEqual({ ...pack, song: other });
+  expect(await store.settings()).toMatchObject({ focusSongId: null, minutes: 30 });
 });

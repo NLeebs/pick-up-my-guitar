@@ -1,3 +1,4 @@
+import { isDemo } from '../demo/demo';
 import type { Song } from '../pack/schema';
 import { startProgress, type Progress } from '../practice/progress';
 import type { Minutes, Session } from '../practice/queue';
@@ -58,6 +59,18 @@ export function startRecord(song: Song, playedBefore: boolean): SongRecord {
 
 export function progressOf(record: SongRecord, sectionId: string): Progress {
   return record.sections[sectionId] ?? startProgress('new');
+}
+
+/** The first song of one's own is the one to learn, until another is chosen. The demo never takes its place. */
+export function focusAfterAdding(songId: string, focusSongId: string | null, songs: Pick<Song, 'id'>[]): string {
+  // A restored backup can name a song that isn't on this iPad.
+  const isHere = focusSongId !== null && songs.some(({ id }) => id === focusSongId);
+  return isHere && (!isDemo(focusSongId) || isDemo(songId)) ? focusSongId : songId;
+}
+
+/** Remembers the first day of practice, which backup reminders count from. The demo has nothing to back up. */
+export function hasPracticed(settings: Settings, songId: string, today: string): Settings {
+  return settings.firstUsed || isDemo(songId) ? settings : { ...settings, firstUsed: today };
 }
 
 /** The pack's song, with the iPad's amp and notes in place of its own. */

@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { DEMO_ID, demoRecord } from '../demo/demo';
 import type { Pack } from '../pack/packFile';
 import type { Song } from '../pack/schema';
 import { localDay } from '../practice/days';
 import type { QueueSong } from '../practice/queue';
 import { openDatabase } from '../storage/database';
 import { requestPersistence } from '../storage/persistence';
-import { openPracticeStore, progressOf, withEdits, type PracticeStore, type Settings, type SongRecord } from '../storage/practiceStore';
+import { focusAfterAdding, openPracticeStore, progressOf, withEdits, type PracticeStore, type Settings, type SongRecord } from '../storage/practiceStore';
 import { openSongStore, type SongStore } from '../storage/songStore';
 
 export const OUT_OF_SPACE = 'This iPad is out of space. Nothing was changed.';
@@ -22,6 +23,10 @@ export interface AppData {
   loadPack(songId: string): Promise<Pack | null>;
   savePack(pack: Pack, replace: boolean): Promise<'saved' | 'exists' | 'storage-full'>;
   removeSong(songId: string): Promise<void>;
+  /** Puts the demo on the device, or back as it was. False when it couldn't be saved. */
+  addDemo(): Promise<boolean>;
+  /** Its practice history goes too. */
+  removeDemo(): Promise<void>;
   /** False when it couldn't be saved. The reason is then shown at the top. */
   updateRecord(songId: string, change: (record: SongRecord) => SongRecord): Promise<boolean>;
   updateSettings(change: (settings: Settings) => Settings): Promise<void>;
@@ -125,6 +130,27 @@ export function SongsProvider({ children }: { children: ReactNode }) {
       async removeSong(id) {
         await attempt(songStore.remove(id));
         set({ packs: await songStore.all(), settings: await practice.settings() });
+      },
+      async addDemo() {
+        const added = await attempt(
+          (async () => {
+            const { bluesPack } = await import('../demo/blues');
+            // The song goes last, so one that is cut short never shows up without its history.
+            await practice.updateRecord(DEMO_ID, () => demoRecord(dayNow()));
+            if ((await songStore.save(bluesPack(), { replace: true })) === 'storage-full') {
+              throw new DOMException('', 'QuotaExceededError');
+            }
+            await practice.updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(DEMO_ID, s.focusSongId, packs) }));
+            return true;
+          })(),
+        );
+        if (!added) return false;
+        set({ packs: await songStore.all(), records: await practice.records(), settings: await practice.settings() });
+        return true;
+      },
+      async removeDemo() {
+        await attempt(songStore.forget(DEMO_ID));
+        set({ packs: await songStore.all(), records: await practice.records(), settings: await practice.settings() });
       },
       async updateRecord(id, change) {
         const record = await attempt(practice.updateRecord(id, change));

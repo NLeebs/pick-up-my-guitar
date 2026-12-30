@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isDemo } from '../demo/demo';
 import { daysBetween } from '../practice/days';
 import type { Settings, SongRecord } from './practiceStore';
 
@@ -51,14 +52,15 @@ export type BackupResult =
   | { ok: true; madeOn: string; records: SongRecord[]; settings: Partial<Settings> }
   | { ok: false; message: string };
 
+/** Leaves out the demo, whose history isn't anyone's. */
 export function writeBackup(records: SongRecord[], settings: Settings, today: string): { fileName: string; text: string } {
   const { focusSongId, minutes, clickVolume, countIn, metronome } = settings;
   const backup: z.infer<typeof backupSchema> = {
     app: 'pick-up-my-guitar',
     backupVersion: BACKUP_VERSION,
     madeOn: today,
-    records,
-    settings: { focusSongId, minutes, clickVolume, countIn, metronome },
+    records: records.filter((record) => !isDemo(record.songId)),
+    settings: { focusSongId: focusSongId && isDemo(focusSongId) ? null : focusSongId, minutes, clickVolume, countIn, metronome },
   };
   return { fileName: `guitar-practice-${today}.json`, text: JSON.stringify(backup, null, 2) };
 }

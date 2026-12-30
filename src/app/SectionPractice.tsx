@@ -10,7 +10,7 @@ import { rate, workingSpeed, type Progress, type Rating } from '../practice/prog
 import { chordNames } from '../song/chordPro';
 import { materialOf, type View } from '../song/material';
 import { estimatedLength, lineTimes } from '../song/timeline';
-import { progressOf, type SongRecord } from '../storage/practiceStore';
+import { hasPracticed, progressOf, type SongRecord } from '../storage/practiceStore';
 import { ChordDiagrams } from './ChordDiagram';
 import { ChordSheet } from './ChordSheet';
 import { ampText, capoText, dayText, DOUBLE_TAP_MS, Header } from './parts';
@@ -316,7 +316,7 @@ function RatingRow(props: {
       return { ...record, sections: { ...record.sections, [sectionId]: after } };
     });
     if (!isSaved || !before || !after) return;
-    void updateSettings((s) => (s.firstUsed ? s : { ...s, firstUsed: today }));
+    void updateSettings((s) => hasPracticed(s, song.id, today));
     setUndo({ progress: before, speed });
     setMessage(ratedText(rating, before, after, played));
     if (played !== null) onSpeed(workingSpeed(after));

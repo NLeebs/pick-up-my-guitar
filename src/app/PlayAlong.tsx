@@ -8,7 +8,7 @@ import type { TabPlayer } from '../players/tabPlayer';
 import { setState } from '../practice/progress';
 import { MARKS_NEEDED } from '../song/material';
 import { lineTimes, partAt, timelineOf } from '../song/timeline';
-import { progressOf } from '../storage/practiceStore';
+import { hasPracticed, progressOf } from '../storage/practiceStore';
 import { ChordSheet } from './ChordSheet';
 import { ampText, Header } from './parts';
 import { SpeedControl } from './SpeedControl';
@@ -245,7 +245,7 @@ function Rough({ song, onBack, onDone }: { song: Song; onBack(): void; onDone():
       },
     }));
     if (!isSaved) return;
-    await updateSettings((s) => (s.firstUsed ? s : { ...s, firstUsed: today }));
+    await updateSettings((s) => hasPracticed(s, song.id, today));
     onDone();
   }
 

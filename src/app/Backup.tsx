@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { isDemo } from '../demo/demo';
 import { readBackup, writeBackup } from '../storage/backup';
 import { dayText, Header } from './parts';
 import { href } from './route';
@@ -61,7 +62,7 @@ export function Backup() {
           <h2>Back up</h2>
           <p>Saves your speeds, review dates, amp changes and notes to one file. Song packs aren't included, so keep those files yourself.</p>
           <p className="soft">{settings.lastBackup ? `Last backup: ${dayText(settings.lastBackup)}` : 'No backup yet'}</p>
-          <button type="button" className="main" disabled={records.size === 0} onClick={() => void backUp()}>
+          <button type="button" className="main" disabled={[...records.keys()].every(isDemo)} onClick={() => void backUp()}>
             Back up
           </button>
         </section>

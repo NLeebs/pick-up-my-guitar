@@ -1,10 +1,11 @@
 import { useState } from 'react';
+import { isDemo } from '../demo/demo';
 import type { Song } from '../pack/schema';
 import { RUSTY_SPEED, setState, workingSpeed, type Progress, type SectionState } from '../practice/progress';
 import { canPlayAlong } from '../practice/queue';
 import { chordNames } from '../song/chordPro';
 import { materialOf } from '../song/material';
-import { progressOf, startRecord, type SongRecord } from '../storage/practiceStore';
+import { focusAfterAdding, progressOf, startRecord, type SongRecord } from '../storage/practiceStore';
 import { ChordDiagrams } from './ChordDiagram';
 import { capoText, dayText, Header, STATE_NAMES } from './parts';
 import { go, href } from './route';
@@ -14,13 +15,13 @@ export function songChords(song: Song): string[] {
   return [...new Set(song.playOrder.flatMap((o) => chordNames(o.chordPro ?? '')))];
 }
 
+export const REMOVE_DEMO = 'Remove the demo? Its practice history goes too.';
+
 export function AskPlayed({ song }: { song: Song }) {
   const { songs, updateRecord, updateSettings } = useSongs();
   async function answer(playedBefore: boolean) {
     if (!(await updateRecord(song.id, () => startRecord(song, playedBefore)))) return;
-    // The first song is the one to learn, until another is chosen.
-    // A restored backup can name one that isn't on this iPad.
-    await updateSettings((s) => (songs.some(({ id }) => id === s.focusSongId) ? s : { ...s, focusSongId: song.id }));
+    await updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(song.id, s.focusSongId, songs) }));
   }
   return (
     <>
@@ -48,7 +49,7 @@ function progressText(progress: Progress, selfRated: boolean): string {
 }
 
 export function SongPage({ song, record }: { song: Song; record: SongRecord }) {
-  const { settings, updateRecord, updateSettings, removeSong } = useSongs();
+  const { settings, updateRecord, updateSettings, removeSong, removeDemo } = useSongs();
   const chords = songChords(song);
   const isFocus = settings.focusSongId === song.id;
 
@@ -56,6 +57,11 @@ export function SongPage({ song, record }: { song: Song; record: SongRecord }) {
     updateRecord(song.id, (r) => ({ ...r, sections: { ...r.sections, [id]: setState(progressOf(r, id), state, dayNow()) } }));
 
   async function remove() {
+    if (isDemo(song.id)) {
+      if (!window.confirm(REMOVE_DEMO)) return;
+      await removeDemo();
+      return go();
+    }
     if (!window.confirm(`Remove "${song.title}" from this iPad? Your practice history is kept, in case you add it again.`)) return;
     await removeSong(song.id);
     go('library');

@@ -18,6 +18,8 @@ export interface SongStore {
   get(id: string): Promise<Pack | null>;
   /** Practice history is kept, in case the song comes back. */
   remove(id: string): Promise<void>;
+  /** Removes a song and its practice history. */
+  forget(id: string): Promise<void>;
 }
 
 const toBuffer = (bytes: Uint8Array | null) => bytes && new Uint8Array(bytes).buffer;
@@ -68,12 +70,20 @@ export function openSongStore(db: PracticeDatabase): SongStore {
       return { song, tab: toBytes(files.tab), recording: toBytes(files.recording) };
     },
 
-    async remove(id) {
-      const tx = db.transaction(['songs', 'files', 'settings'], 'readwrite');
-      const settings = tx.objectStore('settings');
-      const current = await settings.get('current');
-      if (current?.focusSongId === id) await settings.put({ ...current, focusSongId: null }, 'current');
-      await Promise.all([tx.objectStore('songs').delete(id), tx.objectStore('files').delete(id), tx.done]);
-    },
+    remove: (id) => removeSong(id, true),
+    forget: (id) => removeSong(id, false),
   };
+
+  async function removeSong(id: string, keepHistory: boolean) {
+    const tx = db.transaction(['songs', 'files', 'records', 'settings'], 'readwrite');
+    const settings = tx.objectStore('settings');
+    const current = await settings.get('current');
+    if (current?.focusSongId === id) await settings.put({ ...current, focusSongId: null }, 'current');
+    await Promise.all([
+      tx.objectStore('songs').delete(id),
+      tx.objectStore('files').delete(id),
+      keepHistory || tx.objectStore('records').delete(id),
+      tx.done,
+    ]);
+  }
 }
