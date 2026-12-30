@@ -6,7 +6,7 @@ import { localDay } from '../practice/days';
 import type { QueueSong } from '../practice/queue';
 import { openDatabase } from '../storage/database';
 import { requestPersistence } from '../storage/persistence';
-import { focusAfterAdding, openPracticeStore, progressOf, withEdits, type PracticeStore, type Settings, type SongRecord } from '../storage/practiceStore';
+import { focusAfterAdding, leaveDemoSession, openPracticeStore, progressOf, withEdits, type PracticeStore, type Settings, type SongRecord } from '../storage/practiceStore';
 import { openSongStore, type SongStore } from '../storage/songStore';
 
 export const OUT_OF_SPACE = 'This iPad is out of space. Nothing was changed.';
@@ -126,8 +126,12 @@ export function SongsProvider({ children }: { children: ReactNode }) {
           void requestPersistence();
           // A song added back isn't asked about again, which is when a new one takes the focus from the demo.
           const { id } = pack.song;
-          if (!replace && records.has(id) && settings.focusSongId && isDemo(settings.focusSongId)) {
-            const next = await attempt(practice.updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(id, s.focusSongId, packs) })));
+          if (!replace && records.has(id)) {
+            const next = await attempt(
+              practice.updateSettings((s) =>
+                leaveDemoSession({ ...s, focusSongId: s.focusSongId && isDemo(s.focusSongId) ? id : s.focusSongId }),
+              ),
+            );
             if (next) set({ settings: next });
           }
         }
@@ -146,7 +150,8 @@ export function SongsProvider({ children }: { children: ReactNode }) {
             if ((await songStore.save(bluesPack(), { replace: true })) === 'storage-full') {
               throw new DOMException('', 'QuotaExceededError');
             }
-            await practice.updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(DEMO_ID, s.focusSongId, packs) }));
+            // A session from an earlier try would carry on partway through.
+            await practice.updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(DEMO_ID, s.focusSongId, packs), session: null }));
             return true;
           })(),
         );

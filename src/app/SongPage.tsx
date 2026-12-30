@@ -5,7 +5,7 @@ import { RUSTY_SPEED, setState, workingSpeed, type Progress, type SectionState }
 import { canPlayAlong } from '../practice/queue';
 import { chordNames } from '../song/chordPro';
 import { materialOf } from '../song/material';
-import { focusAfterAdding, progressOf, startRecord, type SongRecord } from '../storage/practiceStore';
+import { focusAfterAdding, leaveDemoSession, progressOf, startRecord, type SongRecord } from '../storage/practiceStore';
 import { ChordDiagrams } from './ChordDiagram';
 import { REMOVE_DEMO } from './DemoCard';
 import { capoText, dayText, Header, STATE_NAMES } from './parts';
@@ -20,7 +20,7 @@ export function AskPlayed({ song }: { song: Song }) {
   const { songs, updateRecord, updateSettings } = useSongs();
   async function answer(playedBefore: boolean) {
     if (!(await updateRecord(song.id, () => startRecord(song, playedBefore)))) return;
-    await updateSettings((s) => ({ ...s, focusSongId: focusAfterAdding(song.id, s.focusSongId, songs) }));
+    await updateSettings((s) => leaveDemoSession({ ...s, focusSongId: focusAfterAdding(song.id, s.focusSongId, songs) }));
   }
   return (
     <>

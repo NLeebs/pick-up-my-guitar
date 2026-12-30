@@ -66,9 +66,15 @@ export function progressOf(record: SongRecord, sectionId: string): Progress {
 
 /** The first song of one's own is the one to learn, until another is chosen. The demo never takes its place. */
 export function focusAfterAdding(songId: string, focusSongId: string | null, songs: Pick<Song, 'id'>[]): string {
+  if (isDemo(songId)) return focusSongId ?? songId;
   // A restored backup can name a song that isn't on this iPad.
   const isHere = focusSongId !== null && songs.some(({ id }) => id === focusSongId);
-  return isHere && (!isDemo(focusSongId) || isDemo(songId)) ? focusSongId : songId;
+  return isHere && !isDemo(focusSongId) ? focusSongId : songId;
+}
+
+/** Once there is a song of one's own, a session of nothing but the demo makes way for one with that song in it. */
+export function leaveDemoSession(settings: Settings): Settings {
+  return settings.session?.items.every(({ songId }) => isDemo(songId)) ? { ...settings, session: null } : settings;
 }
 
 /** Remembers the first day of practice, which backup reminders count from. The demo has nothing to back up. */

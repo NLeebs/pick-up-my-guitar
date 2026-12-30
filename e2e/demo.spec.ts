@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startRecord } from '../src/storage/practiceStore';
 import { addSong, choosePack, chordSong, needsSound } from './packs';
 
 const DEMO = 'Kitchen Light Blues';
@@ -97,6 +98,76 @@ test("one's own song takes over from the demo when it is added back", async ({ p
   await expect(page.getByRole('button', { name: 'This is your focus song' })).toBeVisible();
 });
 
+const comingUp = (page: Page) => page.getByRole('list', { name: 'Coming up' });
+
+test("one's own first song joins Today even after the demo was started", async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: "I'm in tune" })).toBeVisible();
+  await addSong(page, chordSong());
+  await expect(page.getByRole('button', { name: 'This is your focus song' })).toBeVisible();
+  await page.goto('/#/');
+  await expect(comingUp(page)).toContainText('La La, Verse');
+});
+
+test('a song added back joins Today even after the demo was started', async ({ page }) => {
+  await addSong(page, chordSong());
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Remove from this iPad' }).click();
+  await tryDemo(page).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: "I'm in tune" })).toBeVisible();
+  await page.goto('/#/library');
+  await choosePack(page, chordSong());
+  await expect(page.getByRole('button', { name: 'This is your focus song' })).toBeVisible();
+  await page.goto('/#/');
+  await expect(comingUp(page)).toContainText('La La, Verse');
+});
+
+test('the demo starts from the beginning when it is tried again', async ({ page }) => {
+  await openDemo(page);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: "I'm in tune" }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByText('2 of 4')).toBeVisible();
+  await page.goto('/#/');
+  await expect(page.getByRole('button', { name: 'Carry on' })).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Remove the demo' }).click();
+  await tryDemo(page).click();
+  await expect(firstUp(page)).toContainText('Shuffle in A');
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});
+
+test('the demo leaves a restored focus song alone while its pack is still to be added', async ({ page }) => {
+  const other = chordSong({ id: '22222222-2222-4222-8222-222222222222', title: 'Other Song' });
+  const focus = chordSong();
+  const backup = {
+    app: 'pick-up-my-guitar', backupVersion: 1, madeOn: '2026-12-01',
+    records: [startRecord(other, false), startRecord(focus, false)],
+    settings: { focusSongId: focus.id, minutes: 20, clickVolume: 25, countIn: true, metronome: false },
+  };
+  await page.goto('/#/backup');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByLabel('Backup file').setInputFiles({
+    name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await expect(page.getByText(/^Restored the backup/)).toBeVisible();
+  await page.goto('/#/');
+  await tryDemo(page).click();
+  await expect(firstUp(page)).toContainText(DEMO);
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: "I'm in tune" })).toBeVisible();
+  for (const song of [other, focus]) {
+    await page.goto('/#/library');
+    await choosePack(page, song);
+    await expect(page.getByRole('heading', { name: song.title, level: 1 })).toBeVisible();
+  }
+  await expect(page.getByRole('button', { name: 'This is your focus song' })).toBeVisible();
+  await page.goto('/#/');
+  await expect(comingUp(page)).toContainText('La La, Verse');
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test('the demo and the way to it fit the screen', async ({ page }) => {
@@ -109,6 +180,24 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: "I'm in tune" }).click();
     await expect(page.getByRole('heading', { name: 'Shuffle in A' })).toBeVisible();
     expect(await isTooWide(page)).toBe(false);
+  });
+
+  test('a title of one long word fits the screen', async ({ page }) => {
+    await addSong(page, chordSong({ title: 'Supercalifragilisticexpialidocious' }));
+    expect(await isTooWide(page)).toBe(false);
+    await page.goto('/#/');
+    await expect(firstUp(page)).toBeVisible();
+    expect(await isTooWide(page)).toBe(false);
+    await page.goto('/#/library');
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+    expect(await isTooWide(page)).toBe(false);
+  });
+
+  test('a title goes above the buttons rather than breaking inside a word', async ({ page }) => {
+    await addSong(page, chordSong({ title: 'Thunderclapping' }));
+    const title = page.getByRole('heading', { name: 'Thunderclapping' });
+    // One line of 34px text.
+    expect((await title.boundingBox())!.height).toBeLessThan(45);
   });
 });
 

@@ -6,7 +6,7 @@ import type { Pack } from '../pack/packFile';
 import { testSong } from '../pack/testSong';
 import { rate, startProgress, type Progress } from '../practice/progress';
 import { openDatabase, type PracticeDatabase } from './database';
-import { DEFAULT_SETTINGS, focusAfterAdding, hasPracticed, openPracticeStore, progressOf, startRecord, withEdits, type PracticeStore, type Settings } from './practiceStore';
+import { DEFAULT_SETTINGS, focusAfterAdding, hasPracticed, leaveDemoSession, openPracticeStore, progressOf, startRecord, withEdits, type PracticeStore, type Settings } from './practiceStore';
 import { openSongStore, type SongStore } from './songStore';
 
 const today = '2026-12-29';
@@ -181,6 +181,18 @@ test('the first song of one\'s own is the one to learn, until another is chosen'
   expect(focusAfterAdding('mine', DEMO_ID, [mine, demo])).toBe('mine');
   expect(focusAfterAdding(DEMO_ID, null, [])).toBe(DEMO_ID);
   expect(focusAfterAdding(DEMO_ID, 'mine', [mine])).toBe('mine');
+  // Restored, with its pack still to be added.
+  expect(focusAfterAdding(DEMO_ID, 'mine', [])).toBe('mine');
+});
+
+test('a session of nothing but the demo is dropped, and one with songs of one\'s own is kept', () => {
+  const session = (...songIds: string[]) => ({
+    ...DEFAULT_SETTINGS,
+    session: { day: today, minutes: 20 as const, items: songIds.map((songId) => ({ kind: 'play-through' as const, songId })), position: 0 },
+  });
+  expect(leaveDemoSession(session(DEMO_ID, DEMO_ID))).toEqual(DEFAULT_SETTINGS);
+  expect(leaveDemoSession(session(DEMO_ID, 'mine'))).toEqual(session(DEMO_ID, 'mine'));
+  expect(leaveDemoSession(DEFAULT_SETTINGS)).toEqual(DEFAULT_SETTINGS);
 });
 
 test('the first day of practice is kept, and the demo is not practice', () => {
