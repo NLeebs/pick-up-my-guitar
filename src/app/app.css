@@ -203,7 +203,7 @@ body:has(.app) { margin: 0; background: #fffded; }
     .note .grow { flex-basis: 260px; }
     .body, .dock, .info { padding-inline: 16px; }
     /* Room for one line of tab. The page scrolls to what doesn't fit. */
-    .music { min-height: 280px; margin-inline: 16px; }
+    .music { min-height: 340px; margin-inline: 16px; }
     .part-note { flex-basis: 100%; }
     .two, .strings { grid-template-columns: 1fr 1fr; }
     .rate { grid-template-columns: 1fr 1fr 1fr; }

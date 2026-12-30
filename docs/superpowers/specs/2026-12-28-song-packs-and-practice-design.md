@@ -212,6 +212,10 @@ A **Try the demo** button loads La Bamba and an original 12-bar blues. The La Ba
 arrangement of the traditional song, not Ritchie Valens's version, with no third-party recording. Its copyright status
 must be confirmed before publishing; if it can't be, the blues ships alone.
 
+**Decided 2026-12-30:** the blues, "Kitchen Light Blues", ships alone. The song La Bamba was described in print in 1844, but
+no dated early printing of the tune and words sung today was found, so its status couldn't be confirmed. The blues, its
+words and its tab were written for this app and live in `src/demo/`.
+
 ## Technology (stack agreed; details proposed)
 
 - React and TypeScript, built with Vite and installable for offline use.

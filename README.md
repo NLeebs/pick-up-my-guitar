@@ -4,14 +4,29 @@ A practice app for one guitarist with an iPad next to the amp. Open it and be pl
 30 seconds: the tab, chords, tuning, amp sound and recording for each song are kept together, offline, and any section
 can be slowed down and looped.
 
-It runs entirely in the browser. No account, no server, and no file is ever uploaded.
+**Try it:** open <https://pick-up-my-guitar.vercel.app> and choose **Try the demo**. There is no account, and no file is
+ever uploaded.
 
-**Status:** the pack maker and the practice app work. A demo song comes next. See the
-[design](docs/superpowers/specs/2026-12-28-song-packs-and-practice-design.md).
+![Today: the first section to practice, with its speed, tuning and amp sound, and what comes after it](docs/images/today.png)
+
+![Practice: the tab for one section, with speed, loop and metronome controls, and buttons to rate how it went](docs/images/practice.png)
+
+## Use it with your own songs
 
 1. On a computer, open `#/maker`, add a tab, chords, a recording or a lesson, and export a song pack.
 2. On the iPad, choose **Add song** and pick that file.
 3. Press **Start** on the Today page.
+
+## How it is built
+
+React and TypeScript, with no server: songs and practice history stay in the browser's own storage. The rules for what to
+practice, how fast, and when to review it are plain modules with their own tests, apart from the screens. Tabs, chords,
+recordings and video lessons each have a player behind one shared interface, so the practice screen works the same way
+for all four.
+
+**Status:** the pack maker, the practice app and the demo work. Next is a [week of real practice](docs/first-week.md). See
+the [design](docs/superpowers/specs/2026-12-28-song-packs-and-practice-design.md) and the
+[plans](docs/superpowers/plans).
 
 ## Run it
 
@@ -44,7 +59,7 @@ from publishing.
 ## Songs never go in this repo
 
 This repo is public. Tabs, lyrics, recordings and song packs are never committed, even as test data. Tests build small
-made-up songs in code, and only `public/demo/` may hold song files that are free to share.
+made-up songs in code. The demo song is original, and is also written in code, in `src/demo/`.
 
 `npm install` turns on a git hook that refuses a commit containing tab, chord, audio or pack files. CI runs the same
 check.
