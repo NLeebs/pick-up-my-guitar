@@ -67,6 +67,8 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
   let percent = 100;
   let looping = true;
   let destroyed = false;
+  /** From the end until the video is heard before it again, because a seek takes a moment to show. */
+  let goingBack = false;
   let timer: ReturnType<typeof setInterval> | undefined;
 
   function applySpeed() {
@@ -78,7 +80,8 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
   }
 
   function reachEnd() {
-    store.set({ loops: store.get().loops + 1 });
+    if (!goingBack) store.set({ loops: store.get().loops + 1 });
+    goingBack = true;
     video?.seekTo(startSec, true);
     if (looping) video?.playVideo();
     else video?.pauseVideo();
@@ -88,7 +91,8 @@ export function lessonPlayer(options: { lesson: NonNullable<Section['lesson']>; 
     if (!video || !store.get().playing) return;
     const now = video.getCurrentTime();
     store.set({ positionMs: now * 1000 });
-    if (endSec !== null && now >= endSec) reachEnd();
+    if (endSec === null || now < endSec) goingBack = false;
+    else if (!goingBack) reachEnd();
   }
 
   loadYouTube().then(

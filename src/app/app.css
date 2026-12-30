@@ -137,6 +137,10 @@ body:has(.app) { margin: 0; background: #fffded; }
   .over.lesson { padding: 0; }
   .over iframe { display: block; border: 0; }
   .empty { display: grid; place-items: center; height: 100%; font-size: 22px; }
+  .play-along { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* Not removed, because a tab can only be drawn while it has a size. */
+  .asking > :not(.question) { visibility: hidden; }
+  .question { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--ivory); }
   .dock { display: grid; gap: 12px; padding: 14px 26px 18px; }
   .dock .row { gap: 10px; }
   .dock button { min-height: 64px; }

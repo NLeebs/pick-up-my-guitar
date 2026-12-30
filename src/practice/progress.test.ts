@@ -121,3 +121,10 @@ test('setting a self-rated section rusty gives no harm to its later rating', () 
   const p = rate(setState(startProgress('new'), 'rusty', today), 'nearly', { speed: null, today });
   expect(p).toMatchObject({ state: 'rusty', speed: null });
 });
+
+test('a section set solid by hand is played at full speed, so Clean clears its review', () => {
+  const p = setState(at({ speed: 65 }), 'solid', '2026-12-26');
+  expect(isDue(p, today)).toBe(true);
+  expect(workingSpeed(p)).toBe(100);
+  expect(isDue(rate(p, 'clean', { speed: workingSpeed(p), today }), today)).toBe(false);
+});

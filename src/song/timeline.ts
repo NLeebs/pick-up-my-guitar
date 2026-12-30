@@ -56,11 +56,16 @@ export function timelineOf(song: Song): SongTimeline {
   return { source: parts.some(Boolean) ? 'tempo' : 'by-hand', parts };
 }
 
-/** The part last started. Null before the first. */
-export function partAt({ parts }: SongTimeline, ms: number): number | null {
+/** Which start was passed last. Null before the first. */
+export function lastStarted(starts: (number | null)[], now: number): number | null {
   let found: number | null = null;
-  parts.forEach((part, i) => {
-    if (part && part.startMs <= ms && (found === null || part.startMs >= parts[found]!.startMs)) found = i;
+  starts.forEach((start, i) => {
+    if (start !== null && start <= now && (found === null || start >= starts[found]!)) found = i;
   });
   return found;
+}
+
+/** The part last started. Null before the first. */
+export function partAt({ parts }: SongTimeline, ms: number): number | null {
+  return lastStarted(parts.map((part) => part && part.startMs), ms);
 }

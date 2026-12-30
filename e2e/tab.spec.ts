@@ -31,6 +31,8 @@ test('a song with only a tab plays through, and can go on after Finish', async (
   await expect(page.getByRole('heading', { name: 'Which sections were rough?' })).toBeVisible();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await expect(play(page)).toBeEnabled();
+  // Still where it was.
+  await expect(page.getByRole('heading', { name: 'Chorus', level: 1 })).toBeVisible();
   // The end asks the same question.
   await play(page).click();
   await expect(page.getByRole('heading', { name: 'Which sections were rough?' })).toBeVisible({ timeout: 10_000 });
@@ -65,4 +67,14 @@ test('Back one section first goes to the start of this one', async ({ page }) =>
   expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Chorus');
   await page.getByRole('button', { name: 'Back one section' }).click();
   await expect(title('Verse')).toBeVisible();
+});
+
+test('bars that belong to no part keep the name of the part before them', async ({ page }) => {
+  await addSong(page, tabPack([part('verse', { bars: { start: 0, end: 0 } }), part('chorus', { bars: { start: 1, end: 1 } })], 8));
+  await page.getByRole('link', { name: 'Play along' }).click();
+  await play(page).click();
+  await expect(page.getByRole('heading', { name: 'Chorus', level: 1 })).toBeVisible();
+  // Well into the bars after the chorus, which lasts a second.
+  await page.waitForTimeout(2500);
+  expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe('Chorus');
 });

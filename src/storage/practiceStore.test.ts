@@ -48,6 +48,22 @@ test('songs saved before practice history existed are kept whole, with no histor
   upgraded.close();
 });
 
+test('says so when a window with an older version of the app holds up the upgrade', async () => {
+  const old = `${name}-held`;
+  const version1 = await openDB(old, 1, {
+    upgrade(database) {
+      database.createObjectStore('songs', { keyPath: 'id' });
+      database.createObjectStore('files');
+    },
+  });
+  let opening: Promise<PracticeDatabase> | undefined;
+  await new Promise<void>((resolve) => (opening = openDatabase(old, resolve)));
+  version1.close();
+  const upgraded = await opening!;
+  expect(upgraded.version).toBe(2);
+  upgraded.close();
+});
+
 test('an open window lets a newer version of the app upgrade the database', async () => {
   const newer = await openDB(name, 99);
   expect(newer.version).toBe(99);

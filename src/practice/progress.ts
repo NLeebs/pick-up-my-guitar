@@ -21,7 +21,7 @@ export interface Progress {
 export const SLOWEST = 40;
 export const FULL_SPEED = 100;
 const RUSTY_SPEED = 80;
-const FIRST_SPEED: Record<SectionState, number> = { new: 60, learning: 60, rusty: RUSTY_SPEED, solid: FULL_SPEED };
+const FIRST_SPEED = { new: 60, learning: 60, rusty: RUSTY_SPEED };
 const CLEAN_DAYS_NEEDED = 2;
 /** Days between reviews of a solid section. The last one repeats. */
 const REVIEW_GAPS = [3, 7, 14, 30];
@@ -31,6 +31,8 @@ export function startProgress(state: 'new' | 'rusty'): Progress {
 }
 
 export function workingSpeed(progress: Progress): number {
+  // One set solid by hand still has the speed it was learned at, but only full speed passes a review.
+  if (progress.state === 'solid') return FULL_SPEED;
   return progress.speed ?? FIRST_SPEED[progress.state];
 }
 

@@ -22,6 +22,7 @@ export function TuningCheck({ song, before, onDone }: { song: Song; before: Song
       <div className="body middle">
         {!onlyCapo && (
           <>
+            {before !== null && before.capo > 0 && <p className="big">Take the capo off first.</p>}
             <p className="big">Tap a string to hear it.</p>
             <div className="strings">
               {song.tuning.strings.map((note, i) => (

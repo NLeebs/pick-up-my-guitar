@@ -40,6 +40,33 @@ test('a session starts, asks to tune, moves on, and carries on after a reload', 
   await expect(page.getByRole('listitem')).toHaveText(['Low Song, Riff']);
 });
 
+test('the play-through at the end can be skipped, and is then not recorded', async ({ page }) => {
+  await addSong(page, chordSong());
+  for (const name of ['Verse', 'Chorus']) await page.getByLabel(`State of ${name}`).selectOption('solid');
+  // Shown once each is saved.
+  await expect(page.getByText(/^Review /)).toHaveCount(2);
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: "I'm in tune" }).click();
+  await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', heading("That's today's practice"))).toBeVisible();
+  await expect(page.getByRole('listitem')).toHaveCount(0);
+});
+
+test('says to take the capo off before tuning for the next song', async ({ page }) => {
+  await addSong(page, chordSong());
+  await addSong(page, { ...lowSong(), capo: 3 }, 'Yes');
+  await page.goto('/#/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('heading', heading('Tune to Drop D'))).toBeVisible();
+  await expect(page.getByText('Take the capo off first.')).toHaveCount(0);
+  await page.getByRole('button', { name: "I'm in tune" }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', heading('Tune to Standard'))).toBeVisible();
+  await expect(page.getByText('Take the capo off first.')).toBeVisible();
+});
+
 test('a song removed during a session takes its items with it', async ({ page }) => {
   await addSong(page, chordSong());
   await addSong(page, lowSong(), 'Yes');

@@ -85,3 +85,26 @@ test('a link to a song that is gone says so', async ({ page }) => {
   await page.goto('/#/song/nope');
   await expect(page.getByRole('heading', { name: "That isn't here" })).toBeVisible();
 });
+
+test('says what to do when a window with an older version holds up the update', async ({ page, context }) => {
+  const old = await context.newPage();
+  // A page of the site that doesn't open the songs itself.
+  await old.goto('/icons/icon-192.png');
+  await old.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('pick-up-my-guitar', 1);
+        request.onupgradeneeded = () => {
+          request.result.createObjectStore('songs', { keyPath: 'id' });
+          request.result.createObjectStore('files');
+        };
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      }),
+  );
+  await page.goto('/#/');
+  await expect(page.getByRole('alert')).toContainText('Close');
+  await old.close();
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

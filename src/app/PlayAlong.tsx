@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Pack } from '../pack/packFile';
 import type { Song } from '../pack/schema';
 import { chordPlayer } from '../players/chordPlayer';
@@ -20,7 +20,14 @@ import { useWakeLock } from './useWakeLock';
 const JUST_STARTED_MS = 2000;
 
 /** Plays a whole song. `onDone` runs after the question at the end. */
-export function PlayAlong({ song, back, onDone }: { song: Song; back: string; onDone(): void }) {
+export function PlayAlong(props: {
+  song: Song;
+  back: string;
+  onDone(): void;
+  /** Buttons for the top right. */
+  children?: ReactNode;
+}) {
+  const { song, back, onDone, children } = props;
   const { settings, loadPack } = useSongs();
   const [asking, setAsking] = useState(false);
   const [speed, setSpeed] = useState(100);
@@ -45,7 +52,6 @@ export function PlayAlong({ song, back, onDone }: { song: Song; back: string; on
   );
 
   const player = usePlayer<Player>(async () => {
-    if (asking) return null;
     if (!showsTab && !hasRecording) {
       if (timeline.source !== 'tempo') return null;
       const lengthMs = Math.max(...timeline.parts.map((p) => p?.endMs ?? 0));
@@ -69,7 +75,7 @@ export function PlayAlong({ song, back, onDone }: { song: Song; back: string; on
     const withRecording = hasRecording && song.syncPoints.length >= MARKS_NEEDED;
     return () =>
       tabPlayer({ pack: files, occurrenceIndex: null, withRecording, host: tabHost.current!, scroller: scroller.current! });
-  }, [song.id, asking]);
+  }, [song.id]);
   const tab = player && 'currentPart' in player ? (player as TabPlayer) : null;
 
   const ready = usePlayerState(player, (s) => s.ready);
@@ -127,7 +133,16 @@ export function PlayAlong({ song, back, onDone }: { song: Song; back: string; on
     setFollowing(true);
   }
 
-  if (asking) return <Rough song={song} onBack={() => setAsking(false)} onDone={onDone} />;
+  function finish() {
+    player?.pause();
+    setAsking(true);
+  }
+
+  function keepPlaying() {
+    // So that reaching the end again asks again.
+    player?.resetLoops();
+    setAsking(false);
+  }
 
   const nameOf = (index: number) => song.sections.find((s) => s.id === song.playOrder[index]?.sectionId)?.name;
   const current = part ?? 0;
@@ -144,14 +159,15 @@ export function PlayAlong({ song, back, onDone }: { song: Song; back: string; on
           : 'Tap a line to jump to it.';
 
   return (
-    <>
+    <div className={asking ? 'play-along asking' : 'play-along'}>
       <Header
         title={(isTimed || showsTab) && nameOf(current) ? nameOf(current)! : song.title}
         note={isTimed || showsTab ? `${song.title}. Next: ${next ?? 'the end'}` : song.tuning.name}
         back={back}
       >
         {amp && <span className="soft">{amp}</span>}
-        <button type="button" onClick={() => setAsking(true)}>
+        {children}
+        <button type="button" onClick={finish}>
           Finish
         </button>
       </Header>
@@ -204,7 +220,13 @@ export function PlayAlong({ song, back, onDone }: { song: Song; back: string; on
           <p className="soft grow">{hint}</p>
         </div>
       </div>
-    </>
+      {/* Over the song, which stays as it was in case the owner goes back to it. */}
+      {asking && (
+        <div className="question">
+          <Rough song={song} onBack={keepPlaying} onDone={onDone} />
+        </div>
+      )}
+    </div>
   );
 }
 

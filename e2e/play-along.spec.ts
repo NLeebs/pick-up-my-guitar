@@ -44,6 +44,16 @@ test('tapping a line jumps to it', async ({ page }) => {
   await expect(page.locator('.line.on')).toContainText('Leave the');
 });
 
+test('Keep playing goes on from the same place', async ({ page }) => {
+  await needsSound(page);
+  await page.getByRole('button', { name: /Every window/ }).click();
+  await expect(page.locator('.line.on')).toContainText('Every window');
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('button', { name: 'Finish' })).toBeHidden();
+  await page.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(page.locator('.line.on')).toContainText('Every window');
+});
+
 test('only the sections that were rough become rusty', async ({ page }) => {
   await page.getByRole('button', { name: 'Finish' }).click();
   await page.getByRole('button', { name: 'Chorus' }).click();

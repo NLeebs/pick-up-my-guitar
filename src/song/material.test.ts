@@ -54,3 +54,9 @@ test('uses the first time the section is played unless the pack names another', 
   expect(read(null, { playOrder }).occurrenceIndex).toBe(0);
   expect(read(null, { playOrder }, { practiceOccurrence: 1 })).toMatchObject({ occurrenceIndex: 1, occurrence: { chordPro: 'two' } });
 });
+
+test('chords with nothing to time are self-rated, even with a tempo', () => {
+  const chordPro = '{comment: Instrumental}';
+  expect(read({ chordPro }, { tempo: 120 })).toMatchObject({ views: ['chords'], loops: null, selfRated: true });
+  expect(read({ chordPro, lengthBars: 4 }, { tempo: 120 })).toMatchObject({ loops: 'chords', selfRated: false });
+});

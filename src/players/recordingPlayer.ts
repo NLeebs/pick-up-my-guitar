@@ -68,6 +68,7 @@ export function recordingPlayer(options: {
       // Pausing before it has begun isn't a failure.
       if (error instanceof DOMException && error.name === 'AbortError') return;
       // Refused for now, as when a call has the sound. Another tap may work.
+      stopCounting();
       const isRefused = error instanceof DOMException && error.name === 'NotAllowedError';
       store.set({ playing: false, countingIn: false, error: isRefused ? null : CANNOT_PLAY });
     });
@@ -92,7 +93,10 @@ export function recordingPlayer(options: {
     if (!looping) store.set({ playing: false });
     reachEnd();
   });
-  audio.addEventListener('error', () => store.set({ ready: false, playing: false, error: CANNOT_PLAY }));
+  audio.addEventListener('error', () => {
+    stopCounting();
+    store.set({ ready: false, playing: false, countingIn: false, error: CANNOT_PLAY });
+  });
   audio.preload = 'auto';
   audio.src = url;
   // Ready before the file is read, because an iPad may hold it back until the tap.

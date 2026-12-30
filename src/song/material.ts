@@ -1,4 +1,5 @@
 import type { Occurrence, Song } from '../pack/schema';
+import { estimatedLength } from './timeline';
 
 export type View = 'tab' | 'chords' | 'lesson';
 
@@ -34,7 +35,7 @@ export function materialOf(song: Song, sectionId: string): SectionMaterial {
     : occurrence?.recording
       ? 'recording'
       : hasChords
-        ? song.tempo && 'chords'
+        ? estimatedLength(occurrence!, song.tempo) && 'chords'
         : section?.lesson && 'lesson';
 
   return {

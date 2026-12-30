@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Occurrence } from '../pack/schema';
 import { testSong } from '../pack/testSong';
-import { estimatedLength, lineTimes, partAt, timelineOf } from './timeline';
+import { estimatedLength, lastStarted, lineTimes, partAt, timelineOf } from './timeline';
 
 const occurrence = (o: Partial<Occurrence> = {}): Occurrence => ({
   sectionId: 'verse', bars: null, recording: null, chordPro: null, lengthBars: null, ...o,
@@ -53,4 +53,8 @@ test('without marks or a tempo, scrolling is by hand', () => {
 test('finds the part being played', () => {
   const timeline = timelineOf(testSong({ files, playOrder: [recording(1000, 5000), occurrence(), recording(9000, 12_000)] }));
   expect([0, 1000, 4999, 6000, 9000, 20_000].map((ms) => partAt(timeline, ms))).toEqual([null, 0, 0, 0, 2, 2]);
+});
+
+test('the part last started skips parts with no place, whatever their order', () => {
+  expect([0, 10, 25, 35].map((now) => lastStarted([10, null, 30, 20], now))).toEqual([null, 0, 3, 2]);
 });

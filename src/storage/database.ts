@@ -12,7 +12,8 @@ interface Schema extends DBSchema {
 
 export type PracticeDatabase = IDBPDatabase<Schema>;
 
-export function openDatabase(name = 'pick-up-my-guitar'): Promise<PracticeDatabase> {
+/** `onBlocked` runs when a window with an older version of the app must be closed first. */
+export function openDatabase(name = 'pick-up-my-guitar', onBlocked?: () => void): Promise<PracticeDatabase> {
   return openDB<Schema>(name, 2, {
     upgrade(database, oldVersion) {
       if (oldVersion < 1) {
@@ -24,6 +25,7 @@ export function openDatabase(name = 'pick-up-my-guitar'): Promise<PracticeDataba
         database.createObjectStore('settings');
       }
     },
+    blocked: () => onBlocked?.(),
     // Another window has a newer version of the app and is waiting to upgrade.
     blocking: (_current, _blocked, event) => (event.target as IDBDatabase).close(),
   });

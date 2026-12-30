@@ -10,6 +10,8 @@ import { openSongStore, type SongStore } from '../storage/songStore';
 
 export const OUT_OF_SPACE = 'This iPad is out of space. Nothing was changed.';
 
+const HELD_UP = 'Close the other windows and tabs of this app to finish updating it. Your songs are safe.';
+
 export interface AppData {
   /** Sorted by title, with the iPad's own amp and notes. */
   songs: Song[];
@@ -61,8 +63,11 @@ export function SongsProvider({ children }: { children: ReactNode }) {
     let close = () => {};
     let cancelled = false;
     (async () => {
-      const db = await openDatabase();
+      const db = await openDatabase(undefined, () => {
+        if (!cancelled) setProblem(HELD_UP);
+      });
       if (cancelled) return db.close();
+      setProblem('');
       close = () => db.close();
       const songStore = openSongStore(db);
       const practice = openPracticeStore(db);

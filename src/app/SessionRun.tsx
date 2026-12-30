@@ -46,7 +46,7 @@ export function SessionRun() {
 
   if (needsSetup(song, setUpFor)) return <TuningCheck song={song} before={setUpFor} onDone={() => setSetUpFor(song)} />;
 
-  const buttons = (
+  const skip = (
     <>
       <span className="soft">
         {session.position + 1} of {session.items.length}
@@ -54,6 +54,11 @@ export function SessionRun() {
       <button type="button" onClick={() => void moveOn()}>
         Skip
       </button>
+    </>
+  );
+  const buttons = (
+    <>
+      {skip}
       <button type="button" className={isTimeUp ? 'main' : undefined} onClick={() => void moveOn()}>
         Next
       </button>
@@ -65,7 +70,9 @@ export function SessionRun() {
       {buttons}
     </SectionPractice>
   ) : (
-    <PlayAlong key={itemKey} song={song} back={href()} onDone={() => void moveOn()} />
+    <PlayAlong key={itemKey} song={song} back={href()} onDone={() => void moveOn()}>
+      {skip}
+    </PlayAlong>
   );
 }
 

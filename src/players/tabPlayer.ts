@@ -1,6 +1,7 @@
 import * as alphaTab from '@coderline/alphatab';
 import type { Pack } from '../pack/packFile';
 import { heardRanges } from '../song/heard';
+import { lastStarted } from '../song/timeline';
 import type { PlayedBar } from '../tab/playedBars';
 import { createStore, type Player } from './player';
 import { countIn, soundClock } from './sounds';
@@ -11,7 +12,7 @@ export interface TabPlayer extends Player {
   setSource(source: TabSource): void;
   /** How far through what is played, from 0 to 1. */
   fraction(): number;
-  /** Which entry of the play order is playing. */
+  /** Which entry of the play order is playing, or was last, in bars that belong to none. */
   currentPart(): number | null;
   seekToPart(index: number): void;
 }
@@ -182,7 +183,7 @@ export function tabPlayer(options: {
     currentPart() {
       const now = api.tickPosition;
       const found = parts.findIndex((part) => part && now >= part.startTick && now < part.endTick);
-      return found === -1 ? null : found;
+      return found === -1 ? lastStarted(parts.map((part) => part && part.startTick), now) : found;
     },
     seekToPart(index) {
       const part = parts[index];

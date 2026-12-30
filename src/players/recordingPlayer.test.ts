@@ -75,3 +75,28 @@ test('an interruption stops it', () => {
   expect(player.getState()).toMatchObject({ playing: false, countingIn: false });
   expect(HeldAudio.last.paused).toBe(true);
 });
+
+test('a refused start stops the count-in, so it cannot start the recording later', async () => {
+  let now = 0;
+  const ticks = new Set<() => void>();
+  const counting = {
+    ...clock,
+    now: () => now,
+    click() {},
+    every: (tick: () => void) => (ticks.add(tick), () => void ticks.delete(tick)),
+  } as Clock;
+  const player = recordingPlayer({ bytes: new Uint8Array(1), name: 'recording.mp3', range: null, tempo: 120, clock: counting });
+  player.setCountIn(20);
+  HeldAudio.refuse = 'NotAllowedError';
+  player.play();
+  await Promise.resolve().then(() => {});
+  expect(player.getState()).toMatchObject({ playing: false, countingIn: false });
+  expect(ticks.size).toBe(0);
+  HeldAudio.refuse = null;
+  player.play();
+  expect(ticks.size).toBe(1);
+  player.pause();
+  now = 60_000;
+  for (const tick of ticks) tick();
+  expect(HeldAudio.last.paused).toBe(true);
+});
